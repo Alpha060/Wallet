@@ -362,10 +362,36 @@ try {
         }
 
         else if ($route === 'wallet/balance' && $method === 'GET') {
-            $stmt = $pdo->prepare('SELECT wallet_balance as "balance" FROM users WHERE id = :id');
-            $stmt->execute(['id' => $currentUser['id']]);
-            $res = $stmt->fetch();
-            jsonResponse(['balance' => (int)$res['balance']]);
+            jsonResponse(getUserBalanceBreakdown($pdo, $currentUser['id']));
+        }
+
+        else if ($route === 'user/home-data' && $method === 'GET') {
+            // Consolidated bootstrap endpoint for Home page (reduces 3-4 HTTP+DB roundtrips to 1)
+            $pdo->exec('UPDATE user_investments SET is_sold = TRUE, sold_at = NOW() WHERE is_sold = FALSE AND expires_at <= NOW()');
+
+            $wallet = getUserBalanceBreakdown($pdo, $currentUser['id']);
+
+            $invStmt = $pdo->prepare('
+                SELECT ui.id, ui.product_id as "productId", ui.purchase_price as "purchasePrice", ui.purchased_at as "purchasedAt", ui.expires_at as "expiresAt",
+                       p.name, p.image_url as "imageUrl", p.daily_reward_percent as "dailyRewardPercent", p.ad_watch_seconds as "adWatchSeconds",
+                       EXISTS(SELECT 1 FROM ad_watch_log awl WHERE awl.user_investment_id = ui.id AND CAST(awl.watched_at AS DATE) = CURRENT_DATE) as "watchedToday",
+                       COALESCE((SELECT SUM(awl.reward_amount) FROM ad_watch_log awl WHERE awl.user_investment_id = ui.id), 0) as "earnedRewards"
+                FROM user_investments ui
+                JOIN products p ON ui.product_id = p.id
+                WHERE ui.user_id = :userId AND ui.is_sold = FALSE
+                ORDER BY ui.purchased_at DESC
+            ');
+            $invStmt->execute(['userId' => $currentUser['id']]);
+            $investments = $invStmt->fetchAll();
+
+            $prodStmt = $pdo->query('SELECT id, name, image_url as "imageUrl", price, duration_days as "durationDays", daily_reward_percent as "dailyRewardPercent", ad_watch_seconds as "adWatchSeconds" FROM products WHERE is_active = TRUE AND deleted_at IS NULL ORDER BY price ASC');
+            $products = $prodStmt->fetchAll();
+
+            jsonResponse([
+                'wallet' => $wallet,
+                'investments' => $investments,
+                'products' => $products
+            ]);
         }
 
         else if ($route === 'wallet/summary' && $method === 'GET') {
@@ -444,8 +470,8 @@ try {
                 jsonError('Amount must be greater than zero', 400);
             }
 
-            if ($amount < 100) {
-                jsonError('Minimum deposit amount is ₹1 (100 paise)', 400);
+            if ($amount < 10000) {
+                jsonError('Minimum deposit amount is ₹100', 400);
             }
 
             $uploadRes = handleUploadedFile('paymentProof');
@@ -491,34 +517,14 @@ try {
         }
 
         else if ($route === 'products/my-investments' && $method === 'GET') {
-            // First process expired ones automatically
-            // Find expired active investments
-            $expStmt = $pdo->query('SELECT id, user_id, purchase_price FROM user_investments WHERE is_sold = FALSE AND expires_at <= NOW()');
-            $expired = $expStmt->fetchAll();
-            foreach ($expired as $inv) {
-                $pdo->beginTransaction();
-                try {
-                    // Credit user balance
-                    $balStmt = $pdo->prepare('UPDATE users SET wallet_balance = wallet_balance + :price WHERE id = :userId');
-                    $balStmt->execute(['price' => $inv['purchase_price'], 'userId' => $inv['user_id']]);
-                    
-                    $selStmt = $pdo->prepare('SELECT wallet_balance FROM users WHERE id = :userId');
-                    $selStmt->execute(['userId' => $inv['user_id']]);
-                    $balanceAfter = (int)$selStmt->fetchColumn();
-                    // Mark as sold/expired
-                    $pdo->prepare('UPDATE user_investments SET is_sold = TRUE, sold_at = NOW() WHERE id = :id')
-                        ->execute(['id' => $inv['id']]);
-                    recordWalletLedger($inv['user_id'], $inv['purchase_price'], 'credit', 'investment_expiry_refund', 'user_investments', $inv['id'], $balanceAfter, 'Principal returned after contract expiry');
-                    $pdo->commit();
-                } catch (Exception $e) {
-                    $pdo->rollBack();
-                }
-            }
+            // Mark expired active investments as closed (no principal refund after contract duration ends)
+            $pdo->exec('UPDATE user_investments SET is_sold = TRUE, sold_at = NOW() WHERE is_sold = FALSE AND expires_at <= NOW()');
 
             $stmt = $pdo->prepare('
                 SELECT ui.id, ui.product_id as "productId", ui.purchase_price as "purchasePrice", ui.purchased_at as "purchasedAt", ui.expires_at as "expiresAt",
                        p.name, p.image_url as "imageUrl", p.daily_reward_percent as "dailyRewardPercent", p.ad_watch_seconds as "adWatchSeconds",
-                       EXISTS(SELECT 1 FROM ad_watch_log awl WHERE awl.user_investment_id = ui.id AND CAST(awl.watched_at AS DATE) = CURRENT_DATE) as "watchedToday"
+                       EXISTS(SELECT 1 FROM ad_watch_log awl WHERE awl.user_investment_id = ui.id AND CAST(awl.watched_at AS DATE) = CURRENT_DATE) as "watchedToday",
+                       COALESCE((SELECT SUM(awl.reward_amount) FROM ad_watch_log awl WHERE awl.user_investment_id = ui.id), 0) as "earnedRewards"
                 FROM user_investments ui
                 JOIN products p ON ui.product_id = p.id
                 WHERE ui.user_id = :userId AND ui.is_sold = FALSE
@@ -663,26 +669,33 @@ try {
                     throw new Exception('Daily limit reached: You can only exit/sell the same asset 3 times per day');
                 }
 
-                // Refund purchase price
+                // Deduct earned ad rewards from purchase price (clamped to 0 minimum)
+                $rewardStmt = $pdo->prepare('SELECT COALESCE(SUM(reward_amount), 0) FROM ad_watch_log WHERE user_investment_id = :id');
+                $rewardStmt->execute(['id' => $investmentId]);
+                $earnedRewards = (int)$rewardStmt->fetchColumn();
+                $refundAmount = max(0, (int)$inv['purchase_price'] - $earnedRewards);
+
                 $userStmt = $pdo->prepare('SELECT wallet_balance FROM users WHERE id = :id FOR UPDATE');
                 $userStmt->execute(['id' => $currentUser['id']]);
                 $user = $userStmt->fetch();
-                $newBalance = $user['wallet_balance'] + $inv['purchase_price'];
+                $newBalance = (int)$user['wallet_balance'] + $refundAmount;
 
-                $pdo->prepare('UPDATE users SET wallet_balance = :bal WHERE id = :id')
-                    ->execute(['bal' => $newBalance, 'id' => $currentUser['id']]);
+                if ($refundAmount > 0) {
+                    $pdo->prepare('UPDATE users SET wallet_balance = :bal WHERE id = :id')
+                        ->execute(['bal' => $newBalance, 'id' => $currentUser['id']]);
+                    recordWalletLedger($currentUser['id'], $refundAmount, 'credit', 'investment_early_refund', 'user_investments', $investmentId, $newBalance, 'Early exit refund after deducting earned rewards');
+                }
 
                 // Mark as sold
                 $pdo->prepare('UPDATE user_investments SET is_sold = TRUE, sold_at = NOW() WHERE id = :id')
                     ->execute(['id' => $investmentId]);
 
-                recordWalletLedger($currentUser['id'], $inv['purchase_price'], 'credit', 'investment_early_refund', 'user_investments', $investmentId, $newBalance, 'Principal returned after early exit');
-
                 $pdo->commit();
                 jsonResponse([
                     'success' => true,
                     'newBalance' => $newBalance,
-                    'refundAmount' => $inv['purchase_price']
+                    'refundAmount' => $refundAmount,
+                    'earnedRewards' => $earnedRewards
                 ]);
             } catch (Exception $e) {
                 $pdo->rollBack();
@@ -863,13 +876,18 @@ try {
 
             $pdo->beginTransaction();
             try {
-                // Check user balance
+                // Check user balance & earned withdrawable limit
                 $userStmt = $pdo->prepare('SELECT wallet_balance FROM users WHERE id = :id FOR UPDATE');
                 $userStmt->execute(['id' => $currentUser['id']]);
                 $user = $userStmt->fetch();
 
                 if ($user['wallet_balance'] < $amount) {
                     throw new Exception('Insufficient wallet balance');
+                }
+
+                $breakdown = getUserBalanceBreakdown($pdo, $currentUser['id'], (int)$user['wallet_balance']);
+                if ($breakdown['withdrawableBalance'] < $amount) {
+                    throw new Exception('Only earned balance can be withdrawn. Withdrawable: ' . formatRupees($breakdown['withdrawableBalance']));
                 }
 
                 // Deduct balance

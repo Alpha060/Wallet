@@ -11,8 +11,14 @@ ob_start();
 ?>
 
 <div style="display: flex; gap: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
-    <button class="nav-link active" onclick="switchSettingsSubTab('profile')" id="subtab-profile-btn" style="width: auto; padding: 8px 16px;">👤 <?= __('Profile') ?></button>
-    <button class="nav-link" onclick="switchSettingsSubTab('payment')" id="subtab-payment-btn" style="width: auto; padding: 8px 16px;">💳 <?= __('Payment Details') ?></button>
+    <button class="nav-link active" onclick="switchSettingsSubTab('profile')" id="subtab-profile-btn" style="width: auto; padding: 8px 16px;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+        <?= __('Profile') ?>
+    </button>
+    <button class="nav-link" onclick="switchSettingsSubTab('payment')" id="subtab-payment-btn" style="width: auto; padding: 8px 16px;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+        <?= __('Payment Details') ?>
+    </button>
 </div>
 
 <!-- Profile Subtab -->

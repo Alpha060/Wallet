@@ -19,8 +19,10 @@ const Toast = {
         toast.className = `toast toast-${type}`;
         
         const icon = document.createElement('span');
-        icon.innerHTML = type === 'success' ? '✓' : '✕';
-        icon.style.fontWeight = 'bold';
+        icon.style.cssText = 'display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;';
+        icon.innerHTML = type === 'success'
+            ? '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
+            : '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 
         const text = document.createElement('span');
         text.innerText = message;
@@ -60,6 +62,67 @@ async function fetchCsrfToken(force = false) {
     }
 }
 
+// Client-Side Stale-While-Revalidate (SWR) Cache in sessionStorage
+const AppCache = {
+    prefix: 'aeropay_swr_',
+
+    get(key) {
+        try {
+            const raw = sessionStorage.getItem(this.prefix + key);
+            if (!raw) return null;
+            return JSON.parse(raw);
+        } catch (e) {
+            return null;
+        }
+    },
+
+    set(key, data) {
+        try {
+            sessionStorage.setItem(this.prefix + key, JSON.stringify({
+                ts: Date.now(),
+                data
+            }));
+        } catch (e) {}
+    },
+
+    invalidateAll() {
+        try {
+            const keysToRemove = [];
+            for (let i = 0; i < sessionStorage.length; i++) {
+                const k = sessionStorage.key(i);
+                if (k && k.startsWith(this.prefix)) keysToRemove.push(k);
+            }
+            keysToRemove.forEach(k => sessionStorage.removeItem(k));
+        } catch (e) {}
+    }
+};
+
+/**
+ * Fetch with Stale-While-Revalidate caching.
+ * Returns cached data immediately if available, and silently refreshes in the background when stale.
+ */
+async function cachedApiRequest(cacheKey, path, options = {}) {
+    const ttlMs = options.ttlMs ?? 15000;
+    const forceRefresh = options.forceRefresh ?? false;
+    const onRevalidate = options.onRevalidate;
+
+    const cached = forceRefresh ? null : AppCache.get(cacheKey);
+    if (cached) {
+        const isStale = (Date.now() - cached.ts) > ttlMs;
+        if (isStale) {
+            apiRequest(path).then(fresh => {
+                AppCache.set(cacheKey, fresh);
+                if (typeof onRevalidate === 'function') onRevalidate(fresh);
+            }).catch(() => {});
+        }
+        return cached.data;
+    }
+
+    const fresh = await apiRequest(path);
+    AppCache.set(cacheKey, fresh);
+    return fresh;
+}
+
 // Unified API Request Wrapper
 async function apiRequest(path, options = {}) {
     const method = options.method || 'GET';
@@ -67,6 +130,7 @@ async function apiRequest(path, options = {}) {
     const headers = options.headers || {};
 
     if (isMutating) {
+        AppCache.invalidateAll();
         const csrfToken = await fetchCsrfToken();
         if (csrfToken) {
             headers['x-csrf-token'] = csrfToken;
@@ -263,7 +327,10 @@ function initLanguageToggle() {
     const lang = parts.length === 2 ? parts.pop().split(';').shift() : 'en';
 
     document.querySelectorAll('.lang-toggle-btn').forEach(btn => {
-        btn.innerHTML = lang === 'en' ? '<span style="font-size: 0.8rem; font-weight: 800;">🌐 HI</span>' : '<span style="font-size: 0.8rem; font-weight: 800;">🌐 EN</span>';
+        const globeIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>';
+        btn.innerHTML = lang === 'en'
+            ? `${globeIcon}<span style="font-size: 0.78rem; font-weight: 800;">HI</span>`
+            : `${globeIcon}<span style="font-size: 0.78rem; font-weight: 800;">EN</span>`;
         btn.addEventListener('click', () => {
             const newLang = lang === 'en' ? 'hi' : 'en';
             document.cookie = `lang=${newLang}; path=/; max-age=31536000; SameSite=Lax`;

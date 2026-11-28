@@ -104,7 +104,7 @@ function requireAuth() {
         require_once __DIR__ . '/db.php';
     }
     if (!$user['isAdmin']) {
-        $stmt = $pdo->prepare('SELECT is_active, deleted_at FROM users WHERE id = :id');
+        $stmt = $pdo->prepare('SELECT is_active, deleted_at, pan_number, date_of_birth FROM users WHERE id = :id');
         $stmt->execute(['id' => $user['id']]);
         $dbUser = $stmt->fetch();
         if (!$dbUser || !$dbUser['is_active'] || !empty($dbUser['deleted_at'])) {
@@ -116,6 +116,9 @@ function requireAuth() {
                 exit;
             }
         }
+        $user['hasKyc'] = !empty($dbUser['pan_number']) && !empty($dbUser['date_of_birth']);
+    } else {
+        $user['hasKyc'] = true;
     }
     return $user;
 }
@@ -355,4 +358,44 @@ function generateReferralCode($pdo) {
         $stmt->execute(['code' => $code]);
     } while ($stmt->fetch());
     return $code;
+}
+
+/**
+ * Compute total wallet balance and split between withdrawable (earned) vs deposit-only funds.
+ * All amounts are in paise.
+ */
+function getUserBalanceBreakdown($pdo, $userId, $lockedBalance = null) {
+    if ($lockedBalance === null) {
+        $balStmt = $pdo->prepare('SELECT wallet_balance FROM users WHERE id = :id');
+        $balStmt->execute(['id' => $userId]);
+        $balance = (int)$balStmt->fetchColumn();
+    } else {
+        $balance = (int)$lockedBalance;
+    }
+
+    $rewardStmt = $pdo->prepare('SELECT COALESCE(SUM(reward_amount), 0) FROM ad_watch_log WHERE user_id = :userId');
+    $rewardStmt->execute(['userId' => $userId]);
+    $totalAdRewards = (int)$rewardStmt->fetchColumn();
+
+    $bonusStmt = $pdo->prepare('SELECT COALESCE(SUM(amount), 0) FROM bonus_claim_requests WHERE user_id = :userId AND status = \'approved\'');
+    $bonusStmt->execute(['userId' => $userId]);
+    $totalReferralBonuses = (int)$bonusStmt->fetchColumn();
+
+    $totalEarned = $totalAdRewards + $totalReferralBonuses;
+
+    $withStmt = $pdo->prepare('SELECT COALESCE(SUM(amount), 0) FROM withdrawal_requests WHERE user_id = :userId AND status IN (\'pending\', \'completed\')');
+    $withStmt->execute(['userId' => $userId]);
+    $totalWithdrawnOrPending = (int)$withStmt->fetchColumn();
+
+    $availableEarned = max(0, $totalEarned - $totalWithdrawnOrPending);
+    $withdrawableBalance = min($balance, $availableEarned);
+    $depositBalance = max(0, $balance - $withdrawableBalance);
+
+    return [
+        'balance' => $balance,
+        'withdrawableBalance' => $withdrawableBalance,
+        'depositBalance' => $depositBalance,
+        'totalEarned' => $totalEarned,
+        'totalWithdrawnOrPending' => $totalWithdrawnOrPending
+    ];
 }

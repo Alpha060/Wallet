@@ -121,7 +121,7 @@ ob_start();
 
         const btn = document.querySelector('button[onclick="confirmWithdrawal()"]');
         if(btn) {
-            btn.innerHTML = '<span style="display:inline-block; animation: spin 1s linear infinite;">⏳</span> <?= __('Processing...') ?>';
+            btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; animation: spin 1s linear infinite;" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> <?= __('Processing...') ?>';
             btn.disabled = true;
         }
 
@@ -148,7 +148,7 @@ ob_start();
 
         const btn = document.querySelector('button[onclick="rejectWithdrawal()"]');
         if(btn) {
-            btn.innerHTML = '<span style="display:inline-block; animation: spin 1s linear infinite;">⏳</span> <?= __('Processing...') ?>';
+            btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; animation: spin 1s linear infinite;" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> <?= __('Processing...') ?>';
             btn.disabled = true;
         }
 

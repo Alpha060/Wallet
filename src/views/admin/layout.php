@@ -10,8 +10,8 @@ $activePage = $activePage ?? 'dashboard';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="/app.css?v=2">
-    <script src="/app.js?v=2"></script>
+    <link rel="stylesheet" href="/app.css?v=8">
+    <script src="/app.js?v=3"></script>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#0a0a0c">
     <link rel="apple-touch-icon" href="/images/aeropay-logo.png">
@@ -207,7 +207,9 @@ $activePage = $activePage ?? 'dashboard';
         <!-- Mobile Header -->
         <header class="mobile-header">
             <div style="display: flex; align-items: center; gap: 12px;">
-                <button id="mobile-menu-trigger" style="background: none; border: none; font-size: 1.5rem; color: var(--foreground); cursor: pointer;">☰</button>
+                <button id="mobile-menu-trigger" aria-label="<?= __('Open menu') ?>" style="background: none; border: none; color: var(--foreground); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 6px;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+                </button>
                 <h3 style="font-weight: 700; margin: 0;"><?= htmlspecialchars($title ?? 'AdminPay') ?></h3>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -281,7 +283,9 @@ $activePage = $activePage ?? 'dashboard';
         <div class="modal-content" style="max-width: 440px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
                 <h3 style="font-weight: 800; color: var(--foreground); margin: 0;">Change Password</h3>
-                <button onclick="closeChangePasswordModal()" style="background: none; border: none; font-size: 1.4rem; color: var(--muted); cursor: pointer;">✕</button>
+                <button onclick="closeChangePasswordModal()" aria-label="<?= __('Close') ?>" style="background: none; border: none; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 6px;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
             </div>
             <form id="change-password-form">
                 <div class="form-group">

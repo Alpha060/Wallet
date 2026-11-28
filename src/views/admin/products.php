@@ -144,7 +144,7 @@ ob_start();
                     <p style="color: var(--muted); font-size: 0.8rem; margin-bottom: 12px;"><?= __('Price') ?>: <strong style="color: var(--foreground);">${formatRupees(p.price)}</strong> | <?= __('Duration') ?>: ${escapeHtml(p.durationDays)} <?= __('Days') ?></p>
 
                     <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 16px;">
-                        <button class="btn-primary" data-action="schedule" style="font-size: 0.8rem; padding: 8px 12px; color: #000000;">📅 <?= __('Schedule Ad Links') ?></button>
+                        <button class="btn-primary" data-action="schedule" style="font-size: 0.8rem; padding: 8px 12px; color: #000000;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg> <?= __('Schedule Ad Links') ?></button>
                         <div style="display: flex; gap: 8px;">
                             <button class="btn-secondary" data-action="edit" style="flex: 1; font-size: 0.8rem; padding: 8px;"><?= __('Edit') ?></button>
                             <button class="btn-destructive" data-action="delete" style="flex: 1; font-size: 0.8rem; padding: 8px;"><?= __('Delete') ?></button>

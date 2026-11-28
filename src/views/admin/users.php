@@ -39,7 +39,9 @@ ob_start();
     <div class="side-drawer" id="audit-drawer">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
             <h3 style="font-weight: 800; color: var(--foreground);"><?= __('Member Transactions') ?></h3>
-            <button onclick="closeAuditDrawer()" style="background: none; border: none; font-size: 1.4rem; color: var(--foreground); cursor: pointer;">✕</button>
+            <button onclick="closeAuditDrawer()" aria-label="<?= __('Close') ?>" style="background: none; border: none; color: var(--foreground); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 6px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
         </div>
         <div id="audit-user-details" style="margin-bottom: 24px; color: var(--foreground);">
             <!-- User account audit information -->

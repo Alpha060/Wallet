@@ -97,14 +97,16 @@ ob_start();
                 const row = document.createElement('div');
                 row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid var(--border);';
                 const statusColor = m.isConfirmed ? 'var(--success)' : 'var(--muted)';
-                const statusText = m.isConfirmed ? '✓ <?= __('Active Investor') ?>' : '⌛ <?= __('Pending Deposit') ?>';
+                const checkSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+                const clockSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+                const statusText = m.isConfirmed ? `${checkSvg} <?= __('Active Investor') ?>` : `${clockSvg} <?= __('Pending Deposit') ?>`;
 
                 row.innerHTML = `
                     <div>
                         <span style="font-weight: 700; font-size: 0.85rem; color: var(--foreground);">${m.name || '<?= __('Anonymous User') ?>'}</span>
                         <span style="font-size: 0.7rem; color: var(--muted); display: block;">${m.email}</span>
                     </div>
-                    <span style="font-size: 0.8rem; font-weight: 700; color: ${statusColor};">${statusText}</span>
+                    <span style="font-size: 0.8rem; font-weight: 700; color: ${statusColor}; display: inline-flex; align-items: center; gap: 5px;">${statusText}</span>
                 `;
                 membersDiv.appendChild(row);
             });

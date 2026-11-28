@@ -10,10 +10,10 @@ $activePage = "history";
 ob_start();
 ?>
 
-<div class="glass-panel" style="padding: 24px; margin-bottom: 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; border: 1px solid var(--border);">
-    <div>
-        <label class="form-label" style="margin-bottom: 4px;"><?= __('Type Filter') ?></label>
-        <select class="form-input" id="history-filter" style="width: 160px; padding: 8px 12px;">
+<div class="glass-panel" style="padding: 22px; margin-bottom: 24px; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;">
+    <div style="flex: 1 1 150px;">
+        <label class="form-label" style="margin-bottom: 6px;"><?= __('Type Filter') ?></label>
+        <select class="form-input" id="history-filter" style="padding: 10px 14px;">
             <option value="all"><?= __('All Transactions') ?></option>
             <option value="deposit"><?= __('Deposits') ?></option>
             <option value="withdrawal"><?= __('Withdrawals') ?></option>
@@ -23,17 +23,17 @@ ob_start();
         </select>
     </div>
 
-    <div>
-        <label class="form-label" style="margin-bottom: 4px;"><?= __('Start Date') ?></label>
-        <input class="form-input" type="date" id="history-start" style="width: 160px; padding: 8px 12px;">
+    <div style="flex: 1 1 150px;">
+        <label class="form-label" style="margin-bottom: 6px;"><?= __('Start Date') ?></label>
+        <input class="form-input" type="date" id="history-start" style="padding: 10px 14px;">
     </div>
 
-    <div>
-        <label class="form-label" style="margin-bottom: 4px;"><?= __('End Date') ?></label>
-        <input class="form-input" type="date" id="history-end" style="width: 160px; padding: 8px 12px;">
+    <div style="flex: 1 1 150px;">
+        <label class="form-label" style="margin-bottom: 6px;"><?= __('End Date') ?></label>
+        <input class="form-input" type="date" id="history-end" style="padding: 10px 14px;">
     </div>
 
-    <button class="btn-primary" onclick="fetchHistory()" style="margin-top: 20px; padding: 10px 20px;"><?= __('Apply Filters') ?></button>
+    <button class="btn-primary" onclick="fetchHistory()" style="padding: 11px 22px; flex-shrink: 0;"><?= __('Apply Filters') ?></button>
 </div>
 
 <div class="glass-panel" style="padding: 24px; border: 1px solid var(--border);">

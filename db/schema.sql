@@ -38,7 +38,7 @@ CREATE INDEX idx_users_referred_by ON users (referred_by);
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS admin_settings (
     id                VARCHAR(36) PRIMARY KEY,
-    qr_code_url       VARCHAR(500),
+    qr_code_url       LONGTEXT,
     upi_id            VARCHAR(100),
     updated_at        DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     required_referrals INT DEFAULT 5
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS admin_settings (
 CREATE TABLE IF NOT EXISTS payment_methods (
     id          VARCHAR(36) PRIMARY KEY,
     label       VARCHAR(50) NOT NULL,
-    qr_code_url VARCHAR(500),
+    qr_code_url LONGTEXT,
     upi_id      VARCHAR(100),
     is_active   BOOLEAN DEFAULT TRUE,
     sort_order  INT DEFAULT 0,
@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS payment_methods (
 CREATE TABLE IF NOT EXISTS products (
     id                    VARCHAR(36) PRIMARY KEY,
     name                  VARCHAR(255) NOT NULL,
-    image_url             VARCHAR(500) NOT NULL,
+    image_url             LONGTEXT NOT NULL,
     price                 INT NOT NULL,
     duration_days         INT NOT NULL,
     daily_reward_percent  DECIMAL(10, 2) NOT NULL,
@@ -150,7 +150,7 @@ CREATE TABLE IF NOT EXISTS deposit_requests (
     user_id            VARCHAR(36) NOT NULL,
     amount             INT NOT NULL,
     transaction_id     VARCHAR(50),
-    payment_proof_url  VARCHAR(500) NOT NULL,
+    payment_proof_url  LONGTEXT NOT NULL,
     status             VARCHAR(20) DEFAULT 'pending',
     created_at         DATETIME DEFAULT CURRENT_TIMESTAMP,
     processed_at       DATETIME NULL,

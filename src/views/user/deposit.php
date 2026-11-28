@@ -36,7 +36,7 @@ ob_start();
                     <span style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 1.1rem; font-weight: 700; color: var(--primary);">₹</span>
                     <input class="form-input" type="text" id="dep-amount-input" name="amount" placeholder="2,000" required style="padding-left: 36px; font-size: 1.1rem; font-weight: 600;">
                 </div>
-                <p style="font-size: 0.75rem; color: var(--muted-light); margin-top: 6px;"><?= __('Minimum deposit: ₹1.00') ?></p>
+                <p style="font-size: 0.75rem; color: var(--muted-light); margin-top: 6px;"><?= __('Minimum deposit: ₹100.00') ?></p>
             </div>
             <button type="button" class="btn-primary" onclick="nextDepositStep(2)" style="width: 100%; padding: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px;">
                 <?= __('Continue') ?>
@@ -120,7 +120,9 @@ ob_start();
                 </div>
                 <div id="upload-preview-container" style="display: none; margin-top: 12px; position: relative;">
                     <img id="upload-preview" src="" alt="Preview" style="width: 100%; max-height: 200px; object-fit: contain; border-radius: var(--radius-sm); border: 1px solid var(--border);">
-                    <button type="button" id="remove-preview" style="position: absolute; top: 8px; right: 8px; background: var(--destructive); color: #fff; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">✕</button>
+                    <button type="button" id="remove-preview" aria-label="<?= __('Remove image') ?>" style="position: absolute; top: 8px; right: 8px; background: var(--destructive); color: #fff; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
                 </div>
             </div>
 
@@ -223,8 +225,8 @@ ob_start();
                 Toast.show('<?= __('Please enter a valid deposit amount') ?>', 'error');
                 return;
             }
-            if (amount < 1) {
-                Toast.show('<?= __('Minimum deposit amount is ₹1') ?>', 'error');
+            if (amount < 100) {
+                Toast.show('<?= __('Minimum deposit amount is ₹100') ?>', 'error');
                 return;
             }
             updateAmountDisplays();

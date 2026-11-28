@@ -69,6 +69,9 @@ switch ($uri) {
     case '/settings':
         require dirname(__DIR__) . '/src/views/user/settings.php';
         break;
+    case '/profile':
+        require dirname(__DIR__) . '/src/views/user/profile.php';
+        break;
     case '/admin-dashboard':
         header('Location: /admin');
         break;

@@ -1,15 +1,15 @@
-const CACHE_NAME = 'aeropay-cache-v2';
+const CACHE_NAME = 'aeropay-cache-v3';
 const ASSETS = [
-    '/',
-    '/app.css?v=2',
-    '/app.js?v=2',
+    '/app.css?v=10',
+    '/app.js?v=4',
     '/images/aeropay-logo.png'
 ];
 
 self.addEventListener('install', (e) => {
+    self.skipWaiting();
     e.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(ASSETS).catch(err => console.log('Error caching assets on install:', err));
+            return cache.addAll(ASSETS).catch(() => {});
         })
     );
 });
@@ -24,29 +24,33 @@ self.addEventListener('activate', (e) => {
                     }
                 })
             );
-        })
+        }).then(() => self.clients.claim())
     );
 });
 
 self.addEventListener('fetch', (e) => {
-    // Only intercept GET requests
     if (e.request.method !== 'GET') return;
-    
+
+    const url = new URL(e.request.url);
+    // Never cache API responses or dynamic PHP pages in Service Worker
+    if (url.pathname.startsWith('/api/') || e.request.mode === 'navigate') {
+        return;
+    }
+
+    // Stale-while-revalidate for static assets (CSS, JS, images)
     e.respondWith(
-        fetch(e.request).then((response) => {
-            // If the fetch succeeds, clone and store it in cache
-            if (response && response.status === 200 && response.type === 'basic') {
-                const responseClone = response.clone();
-                caches.open(CACHE_NAME).then((cache) => {
-                    cache.put(e.request, responseClone);
-                });
-            }
-            return response;
-        }).catch(() => {
-            // If offline, check if we have it in cache
-            return caches.match(e.request).then((cachedResponse) => {
-                return cachedResponse || caches.match('/');
-            });
+        caches.match(e.request).then((cachedResponse) => {
+            const networkFetch = fetch(e.request).then((response) => {
+                if (response && response.status === 200 && response.type === 'basic') {
+                    const responseClone = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => {
+                        cache.put(e.request, responseClone);
+                    });
+                }
+                return response;
+            }).catch(() => cachedResponse);
+
+            return cachedResponse || networkFetch;
         })
     );
 });

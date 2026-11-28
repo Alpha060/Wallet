@@ -9,79 +9,134 @@ $activePage = "marketplace";
 
 ob_start();
 ?>
-<div class="marketplace-grid" id="products-list">
+<div class="home-asset-grid" id="products-list">
     <!-- Products dynamically loaded -->
 </div>
 
-<!-- Purchase Confirmation Modal -->
-<div class="modal-overlay" id="purchase-modal">
-    <div class="modal-content">
-        <h3 style="font-weight: 800; margin-bottom: 16px;"><?= __('Confirm Purchase') ?></h3>
-        <p style="font-size: 0.95rem; color: var(--muted); margin-bottom: 24px; line-height: 1.5;" id="purchase-modal-text"></p>
-        <div style="display: flex; gap: 12px;">
-            <button class="btn-secondary" onclick="closePurchaseModal()" style="flex: 1;"><?= __('Cancel') ?></button>
-            <button class="btn-primary" id="purchase-confirm-btn" style="flex: 1;"><?= __('Confirm Purchase') ?></button>
+<!-- Purchase Confirmation Dialog -->
+<dialog id="purchase-dialog" class="aeropay-dialog" closedby="any" aria-labelledby="purchase-dialog-title">
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+        <img id="purchase-dialog-img" src="" alt="" style="width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; background: var(--secondary);">
+        <div>
+            <h1 id="purchase-dialog-title" style="font-size: 1.25rem; font-weight: 800; margin: 0 0 6px 0; color: var(--foreground);"><?= __('Confirm Purchase') ?></h1>
+            <p style="font-size: 0.9rem; color: var(--muted); margin: 0; line-height: 1.5;" id="purchase-modal-text"></p>
         </div>
+        <form method="dialog" style="display: flex; gap: 10px; margin-top: 4px;">
+            <button type="submit" value="cancel" class="btn-secondary" style="flex: 1; padding: 12px 16px;" autofocus><?= __('Cancel') ?></button>
+            <button type="button" id="purchase-confirm-btn" class="btn-primary" style="flex: 1; padding: 12px 16px;"><?= __('Confirm Purchase') ?></button>
+        </form>
     </div>
-</div>
+</dialog>
 
 <script>
-    // Formatters
     function formatRupees(paise) {
         return '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    let purchaseTargetProduct = null;
-    async function fetchMarketplace() {
-        try {
-            const data = await apiRequest('/api/products');
-            const list = document.getElementById('products-list');
-            list.innerHTML = '';
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
-            data.products.forEach(p => {
-                const card = document.createElement('div');
-                card.className = 'glass-card marketplace-card';
-                card.innerHTML = `
-                    <div class="roi-badge"><span class="badge-roi">${p.dailyRewardPercent}<?= __('% Daily ROI') ?></span></div>
-                    <img src="${p.imageUrl}" alt="${p.name}" style="width: 100%; height: 160px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 16px;">
-                    <h3 style="font-weight: 700; margin-bottom: 4px;">${p.name}</h3>
-                    <p style="color: var(--muted); font-size: 0.8rem; margin-bottom: 16px;"><?= __('Duration:') ?> ${p.durationDays} <?= __('Days | Watch Time:') ?> ${p.adWatchSeconds}<?= __('s') ?></p>
-                    
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-top: auto; border-top: 1px solid var(--border); padding-top: 16px;">
-                        <div>
-                            <span style="font-size: 0.75rem; color: var(--muted); display: block;"><?= __('Purchase Price') ?></span>
-                            <span style="font-size: 1.2rem; font-weight: 800; color: var(--foreground);">${formatRupees(p.price)}</span>
-                        </div>
-                        <button class="btn-primary" onclick="openPurchaseModal('${p.id}', '${p.name}', ${p.price})" style="padding: 10px 20px;"><?= __('Buy') ?></button>
+    let purchaseTargetProduct = null;
+    const purchaseDialog = document.getElementById('purchase-dialog');
+
+    function renderProducts(data) {
+        const list = document.getElementById('products-list');
+        list.innerHTML = '';
+
+        if (!data.products || data.products.length === 0) {
+            list.innerHTML = '<div class="glass-card" style="grid-column: 1/-1; text-align: center; padding: 36px; color: var(--muted);"><?= __('No products available right now.') ?></div>';
+            return;
+        }
+
+        const clockIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+
+        data.products.forEach(p => {
+            const dailyEarn = Math.floor((p.price * parseFloat(p.dailyRewardPercent)) / 100);
+            const card = document.createElement('article');
+            card.className = 'home-asset-card';
+            card.innerHTML = `
+                <div class="home-asset-media-wrap">
+                    <img class="home-asset-media" src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" loading="lazy">
+                    <span class="home-asset-duration-pill">${p.durationDays}d</span>
+                </div>
+                <header class="home-asset-header">
+                    <h3 class="home-asset-title" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</h3>
+                </header>
+                <div class="home-asset-specs">
+                    <span class="home-asset-chip home-asset-chip--earn">+${formatRupees(dailyEarn)}/day</span>
+                    <span class="home-asset-chip" style="display: inline-flex; align-items: center; gap: 4px;">${clockIcon} ${p.adWatchSeconds}s</span>
+                </div>
+                <footer class="home-asset-footer">
+                    <div>
+                        <span class="home-asset-price-label"><?= __('Price') ?></span>
+                        <span class="home-asset-price">${formatRupees(p.price)}</span>
                     </div>
-                `;
-                list.appendChild(card);
+                    <button type="button" class="home-asset-btn home-asset-btn--buy" data-buy-btn><?= __('Buy') ?></button>
+                </footer>
+            `;
+            card.querySelector('[data-buy-btn]').addEventListener('click', () => openPurchaseModal(p));
+            list.appendChild(card);
+        });
+    }
+
+    async function fetchMarketplace(forceRefresh = false) {
+        try {
+            const data = await cachedApiRequest('products', '/api/products', {
+                ttlMs: 30000,
+                forceRefresh,
+                onRevalidate: renderProducts
             });
+            renderProducts(data);
         } catch (err) {
             Toast.show(err.message, 'error');
         }
     }
 
-    function openPurchaseModal(id, name, price) {
-        purchaseTargetProduct = id;
-        document.getElementById('purchase-modal-text').innerHTML = `<?= __('Are you sure you want to purchase the asset "') ?><strong>${name}</strong><?= __('" for ') ?><strong>${formatRupees(price)}</strong><?= __('?<br>Confirming will automatically debit this amount from your available balance.') ?>`;
-        document.getElementById('purchase-modal').classList.add('active');
+    function openPurchaseModal(product) {
+        purchaseTargetProduct = product;
+        const dailyEarn = Math.floor((product.price * parseFloat(product.dailyRewardPercent)) / 100);
+        document.getElementById('purchase-dialog-img').src = product.imageUrl;
+        document.getElementById('purchase-dialog-img').alt = product.name;
+        document.getElementById('purchase-modal-text').innerHTML = `<?= __('Are you sure you want to purchase the asset "') ?><strong>${escapeHtml(product.name)}</strong><?= __('" for ') ?><strong>${formatRupees(product.price)}</strong>? Watch a ${product.adWatchSeconds}s ad daily for ${product.durationDays} days to earn <strong>${formatRupees(dailyEarn)}/day</strong>.`;
+        purchaseDialog.showModal();
     }
 
-    function closePurchaseModal() {
-        document.getElementById('purchase-modal').classList.remove('active');
+    purchaseDialog.addEventListener('close', () => {
+        purchaseDialog.returnValue = '';
         purchaseTargetProduct = null;
+    });
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const isOutsideDialog = (e, dialog) => {
+            const r = dialog.getBoundingClientRect();
+            return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        purchaseDialog.addEventListener('pointerdown', (e) => { pressedOutside = isOutsideDialog(e, purchaseDialog); });
+        purchaseDialog.addEventListener('pointerup', (e) => { if (pressedOutside && isOutsideDialog(e, purchaseDialog)) purchaseDialog.close(); });
     }
 
     document.getElementById('purchase-confirm-btn').addEventListener('click', async () => {
         if (!purchaseTargetProduct) return;
+        const btn = document.getElementById('purchase-confirm-btn');
+        btn.disabled = true;
+        btn.textContent = '<?= __('Processing...') ?>';
         try {
-            const res = await apiRequest(`/api/products/buy/${purchaseTargetProduct}`, { method: 'POST' });
+            await apiRequest(`/api/products/buy/${purchaseTargetProduct.id}`, { method: 'POST' });
             Toast.show('<?= __('Asset purchased successfully!') ?>');
-            closePurchaseModal();
+            purchaseDialog.close();
             window.location.href = '/investments';
         } catch (err) {
             Toast.show(err.message, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '<?= __('Confirm Purchase') ?>';
         }
     });
 
