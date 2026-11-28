@@ -128,6 +128,10 @@ ob_start();
         }
     }
 
+    window.addEventListener('aeropay:realtime', (e) => {
+        const d = e.detail;
+        if ((d?.channel === 'admin' && d?.type === 'new_claim') || d?.channel === 'visibility') fetchClaims();
+    });
     document.addEventListener('DOMContentLoaded', fetchClaims);
 </script>
 <?php

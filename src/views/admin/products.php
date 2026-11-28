@@ -132,6 +132,7 @@ ob_start();
             list.style.display = '';
 
             data.products.forEach(p => {
+                const dailyEarn = Math.floor((p.price * parseFloat(p.dailyRewardPercent)) / 100);
                 const card = document.createElement('div');
                 card.className = 'glass-card';
                 card.innerHTML = `
@@ -141,7 +142,8 @@ ob_start();
                     </div>
                     <img src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" style="width: 100%; height: 140px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 16px; border: 1px solid var(--border);">
                     <h3 style="font-weight: 700; margin-bottom: 4px; color: var(--foreground);">${escapeHtml(p.name)}</h3>
-                    <p style="color: var(--muted); font-size: 0.8rem; margin-bottom: 12px;"><?= __('Price') ?>: <strong style="color: var(--foreground);">${formatRupees(p.price)}</strong> | <?= __('Duration') ?>: ${escapeHtml(p.durationDays)} <?= __('Days') ?></p>
+                    <p style="color: var(--muted); font-size: 0.8rem; margin-bottom: 6px;"><?= __('Price') ?>: <strong style="color: var(--foreground);">${formatRupees(p.price)}</strong> | <?= __('Duration') ?>: ${escapeHtml(p.durationDays)} <?= __('Days') ?></p>
+                    <p style="color: var(--muted); font-size: 0.8rem; margin-bottom: 12px;"><?= __('Per Day Reward') ?>: <strong style="color: var(--success);">+${formatRupees(dailyEarn)}/day</strong></p>
 
                     <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 16px;">
                         <button class="btn-primary" data-action="schedule" style="font-size: 0.8rem; padding: 8px 12px; color: #000000;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg> <?= __('Schedule Ad Links') ?></button>

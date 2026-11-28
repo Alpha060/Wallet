@@ -182,6 +182,10 @@ ob_start();
         fetchHistory();
     }
 
+    window.addEventListener('aeropay:realtime', (e) => {
+        const ch = e.detail?.channel;
+        if (ch === 'user' || ch === 'visibility') fetchHistory();
+    });
     document.addEventListener('DOMContentLoaded', fetchHistory);
 </script>
 <?php

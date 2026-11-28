@@ -64,6 +64,10 @@ ob_start();
         }
     }
 
+    window.addEventListener('aeropay:realtime', (e) => {
+        const ch = e.detail?.channel;
+        if (ch === 'admin' || ch === 'visibility') fetchStatistics();
+    });
     document.addEventListener('DOMContentLoaded', fetchStatistics);
 </script>
 <?php

@@ -31,7 +31,26 @@ $backUrl = $subPageBackTargets[$activePage] ?? null;
         })();
     </script>
     <link rel="stylesheet" href="/app.css?v=11">
-    <script src="/app.js?v=4"></script>
+    <?php
+    if (!function_exists('loadEnv')) {
+        require_once dirname(dirname(__DIR__)) . '/db.php';
+    }
+    loadEnv();
+    $pusherKey = getenv('PUSHER_KEY') ?: '';
+    $pusherCluster = getenv('PUSHER_CLUSTER') ?: 'ap2';
+    ?>
+    <script>
+        window.AEROPAY_PUSHER = <?= json_encode([
+            'key' => $pusherKey,
+            'cluster' => $pusherCluster,
+            'userId' => (int) ($user['id'] ?? 0),
+            'isAdmin' => !empty($user['isAdmin']),
+        ]) ?>;
+    </script>
+    <?php if ($pusherKey !== ''): ?>
+    <script src="https://js.pusher.com/8.4.0/pusher.min.js" defer></script>
+    <?php endif; ?>
+    <script src="/app.js?v=5"></script>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#0a0a0c">
     <link rel="apple-touch-icon" href="/images/aeropay-logo.png">

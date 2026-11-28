@@ -350,6 +350,13 @@ ob_start();
     });
 
     window.onAdRewardClaimed = () => fetchOverview(true);
+    window.addEventListener('aeropay:realtime', (e) => {
+        const ch = e.detail?.channel;
+        if (ch !== 'user' && ch !== 'visibility') return;
+        const adModal = document.getElementById('ad-theater');
+        if (adModal && adModal.classList.contains('active')) return;
+        fetchOverview(true);
+    });
     document.addEventListener('DOMContentLoaded', () => fetchOverview(false));
 </script>
 <?php

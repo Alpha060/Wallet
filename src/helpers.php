@@ -421,3 +421,57 @@ function getUserBalanceBreakdown($pdo, $userId, $lockedBalance = null) {
         'totalWithdrawnOrPending' => $totalWithdrawnOrPending
     ];
 }
+
+/**
+ * Trigger a Pusher Channels event via REST API (dependency-free cURL + HMAC-SHA256).
+ * Reads PUSHER_APP_ID, PUSHER_KEY, PUSHER_SECRET, PUSHER_CLUSTER from .env.local / environment.
+ */
+function triggerPusherEvent($channel, $event, $data = []) {
+    if (!getenv('PUSHER_APP_ID') && function_exists('loadEnv')) {
+        loadEnv();
+    }
+
+    $appId = trim((string)getenv('PUSHER_APP_ID'));
+    $key = trim((string)getenv('PUSHER_KEY'));
+    $secret = trim((string)getenv('PUSHER_SECRET'));
+    $cluster = trim((string)(getenv('PUSHER_CLUSTER') ?: 'ap2'));
+
+    if ($appId === '' || $key === '' || $secret === '' || !function_exists('curl_init')) {
+        return false;
+    }
+
+    $payload = json_encode([
+        'name' => $event,
+        'channels' => [$channel],
+        'data' => json_encode($data)
+    ]);
+
+    $params = [
+        'auth_key' => $key,
+        'auth_timestamp' => (string)time(),
+        'auth_version' => '1.0',
+        'body_md5' => md5($payload),
+    ];
+    ksort($params);
+    $queryString = http_build_query($params);
+    $path = "/apps/{$appId}/events";
+    $stringToSign = "POST\n{$path}\n{$queryString}";
+    $signature = hash_hmac('sha256', $stringToSign, $secret);
+
+    $url = "https://api-{$cluster}.pusher.com{$path}?{$queryString}&auth_signature={$signature}";
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 2,
+        CURLOPT_TIMEOUT => 2,
+    ]);
+    @curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    return $httpCode >= 200 && $httpCode < 300;
+}

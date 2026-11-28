@@ -120,6 +120,13 @@ ob_start();
     }
 
     window.onAdRewardClaimed = () => fetchInvestments(true);
+    window.addEventListener('aeropay:realtime', (e) => {
+        const ch = e.detail?.channel;
+        if (ch !== 'user' && ch !== 'visibility') return;
+        const adModal = document.getElementById('ad-theater');
+        if (adModal && adModal.classList.contains('active')) return;
+        fetchInvestments(true);
+    });
     document.addEventListener('DOMContentLoaded', () => fetchInvestments(false));
 </script>
 <?php

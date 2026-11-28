@@ -361,11 +361,76 @@ function initPasswordToggles() {
     });
 }
 
+function initRealtimePusher() {
+    const cfg = window.AEROPAY_PUSHER;
+    if (!cfg || !cfg.key || typeof Pusher === 'undefined') return;
+
+    const pusher = new Pusher(cfg.key, {
+        cluster: cfg.cluster || 'ap2',
+        forceTLS: true
+    });
+
+    const emitRealtime = (channel, event, payload) => {
+        AppCache.invalidateAll();
+        window.dispatchEvent(new CustomEvent('aeropay:realtime', {
+            detail: { channel, event, ...(payload || {}) }
+        }));
+    };
+
+    if (cfg.userId) {
+        const userChannel = pusher.subscribe(`user-${cfg.userId}`);
+        userChannel.bind('wallet-updated', (data) => {
+            const messages = {
+                deposit_approved: 'Deposit approved! Balance updated.',
+                deposit_rejected: 'Deposit request was rejected.',
+                withdrawal_completed: 'Withdrawal completed!',
+                withdrawal_rejected: 'Withdrawal rejected. Funds returned.',
+                bonus_approved: 'Referral bonus approved!',
+                bonus_rejected: 'Referral bonus claim rejected.'
+            };
+            if (data && data.type && messages[data.type]) {
+                const isError = data.type.endsWith('_rejected');
+                Toast.show(messages[data.type], isError ? 'error' : 'success');
+            }
+            emitRealtime('user', 'wallet-updated', data);
+        });
+    }
+
+    const marketChannel = pusher.subscribe('marketplace');
+    marketChannel.bind('products-updated', (data) => {
+        emitRealtime('marketplace', 'products-updated', data);
+    });
+
+    if (cfg.isAdmin) {
+        const adminChannel = pusher.subscribe('admin-updates');
+        adminChannel.bind('queue-updated', (data) => {
+            const adminMessages = {
+                new_deposit: 'New deposit request received.',
+                new_withdrawal: 'New withdrawal request received.',
+                new_claim: 'New referral bonus claim received.'
+            };
+            if (data && data.type && adminMessages[data.type]) {
+                Toast.show(adminMessages[data.type], 'info');
+            }
+            emitRealtime('admin', 'queue-updated', data);
+        });
+    }
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        window.dispatchEvent(new CustomEvent('aeropay:realtime', {
+            detail: { channel: 'visibility', event: 'tab-focused' }
+        }));
+    }
+});
+
 // Initializer
 document.addEventListener('DOMContentLoaded', () => {
     Toast.init();
     initPasswordToggles();
     initLanguageToggle();
+    initRealtimePusher();
     
     // Register Service Worker for PWA
     if ('serviceWorker' in navigator) {

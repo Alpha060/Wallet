@@ -492,6 +492,8 @@ try {
                 'txId' => $txId ?: null
             ]);
 
+            triggerPusherEvent('admin-updates', 'queue-updated', ['type' => 'new_deposit', 'depositId' => $depositId]);
+
             jsonResponse([
                 'depositId' => $depositId,
                 'status' => 'pending'
@@ -915,6 +917,7 @@ try {
                 recordWalletLedger($currentUser['id'], $amount, 'debit', 'withdrawal_hold', 'withdrawal_requests', $withdrawalId, $balanceAfter, 'Withdrawal request hold');
 
                 $pdo->commit();
+                triggerPusherEvent('admin-updates', 'queue-updated', ['type' => 'new_withdrawal', 'withdrawalId' => $withdrawalId]);
                 jsonResponse(['success' => true, 'message' => 'Withdrawal request submitted successfully!']);
             } catch (Exception $e) {
                 $pdo->rollBack();
@@ -1061,6 +1064,7 @@ try {
                 ]);
 
                 $pdo->commit();
+                triggerPusherEvent('admin-updates', 'queue-updated', ['type' => 'new_claim', 'claimId' => $claimRequestId]);
                 jsonResponse(['success' => true, 'message' => 'Claim request submitted! Pending approval.']);
             } catch (Exception $e) {
                 $pdo->rollBack();
@@ -1304,6 +1308,7 @@ try {
                     'price' => $price,
                     'durationDays' => $duration
                 ]);
+                triggerPusherEvent('marketplace', 'products-updated', ['action' => 'create', 'productId' => $newProductId]);
                 jsonResponse(['success' => true, 'productId' => $newProductId]);
             }
 
@@ -1388,12 +1393,14 @@ try {
                         'id' => $productId
                     ]);
                     recordAdminAudit($currentAdmin['id'], 'product_update', 'products', $productId);
+                    triggerPusherEvent('marketplace', 'products-updated', ['action' => 'update', 'productId' => $productId]);
                     jsonResponse(['success' => true]);
                 } 
                 else if ($method === 'DELETE') {
                     $stmt = $pdo->prepare('UPDATE products SET is_active = FALSE, deleted_at = NOW(), deleted_by = :adminId WHERE id = :id');
                     $stmt->execute(['adminId' => $currentAdmin['id'], 'id' => $productId]);
                     recordAdminAudit($currentAdmin['id'], 'product_soft_delete', 'products', $productId);
+                    triggerPusherEvent('marketplace', 'products-updated', ['action' => 'delete', 'productId' => $productId]);
                     jsonResponse(['success' => true]);
                 }
             }
@@ -1541,6 +1548,7 @@ try {
                         ]);
 
                         $pdo->commit();
+                        triggerPusherEvent("user-{$deposit['user_id']}", 'wallet-updated', ['type' => 'deposit_approved', 'amount' => (int)$deposit['amount']]);
                         jsonResponse(['success' => true]);
                     } catch (Exception $e) {
                         $pdo->rollBack();
@@ -1550,6 +1558,9 @@ try {
                 } 
                 else if ($action === 'reject' && $method === 'POST') {
                     $reason = trim($input['reason'] ?? '');
+                    $uStmt = $pdo->prepare('SELECT user_id FROM deposit_requests WHERE id = :id');
+                    $uStmt->execute(['id' => $depositId]);
+                    $depUserId = $uStmt->fetchColumn();
                     $stmt = $pdo->prepare('
                         UPDATE deposit_requests 
                         SET status = \'rejected\', processed_at = NOW(), processed_by = :adminId, rejection_reason = :reason 
@@ -1557,6 +1568,9 @@ try {
                     ');
                     $stmt->execute(['adminId' => $currentAdmin['id'], 'reason' => $reason ?: null, 'id' => $depositId]);
                     recordAdminAudit($currentAdmin['id'], 'deposit_reject', 'deposit_requests', $depositId, ['reason' => $reason ?: null]);
+                    if ($depUserId) {
+                        triggerPusherEvent("user-{$depUserId}", 'wallet-updated', ['type' => 'deposit_rejected']);
+                    }
                     jsonResponse(['success' => true]);
                 }
             }
@@ -1566,6 +1580,9 @@ try {
                 $action = $routeParts[3];
 
                 if ($action === 'confirm' && $method === 'POST') {
+                    $uStmt = $pdo->prepare('SELECT user_id FROM withdrawal_requests WHERE id = :id');
+                    $uStmt->execute(['id' => $withdrawalId]);
+                    $wUserId = $uStmt->fetchColumn();
                     $stmt = $pdo->prepare('
                         UPDATE withdrawal_requests 
                         SET status = \'completed\', processed_at = NOW(), processed_by = :adminId 
@@ -1573,6 +1590,9 @@ try {
                     ');
                     $stmt->execute(['adminId' => $currentAdmin['id'], 'id' => $withdrawalId]);
                     recordAdminAudit($currentAdmin['id'], 'withdrawal_confirm', 'withdrawal_requests', $withdrawalId);
+                    if ($wUserId) {
+                        triggerPusherEvent("user-{$wUserId}", 'wallet-updated', ['type' => 'withdrawal_completed']);
+                    }
                     jsonResponse(['success' => true]);
                 } 
                 else if ($action === 'reject' && $method === 'POST') {
@@ -1605,6 +1625,7 @@ try {
 
                         $pdo->commit();
                         recordAdminAudit($currentAdmin['id'], 'withdrawal_reject', 'withdrawal_requests', $withdrawalId, ['reason' => $reason ?: null]);
+                        triggerPusherEvent("user-{$withdrawal['user_id']}", 'wallet-updated', ['type' => 'withdrawal_rejected', 'amount' => (int)$withdrawal['amount']]);
                         jsonResponse(['success' => true]);
                     } catch (Exception $e) {
                         $pdo->rollBack();
@@ -1651,6 +1672,7 @@ try {
 
                         $pdo->commit();
                         recordAdminAudit($currentAdmin['id'], 'referral_claim_approve', 'bonus_claim_requests', $claimId, ['amount' => $claim['amount'], 'userId' => $claim['user_id']]);
+                        triggerPusherEvent("user-{$claim['user_id']}", 'wallet-updated', ['type' => 'bonus_approved', 'amount' => (int)$claim['amount']]);
                         jsonResponse(['success' => true]);
                     } catch (Exception $e) {
                         $pdo->rollBack();
@@ -1659,6 +1681,9 @@ try {
                 } 
                 else if ($action === 'reject' && $method === 'POST') {
                     $reason = trim($input['reason'] ?? '');
+                    $uStmt = $pdo->prepare('SELECT user_id FROM bonus_claim_requests WHERE id = :id');
+                    $uStmt->execute(['id' => $claimId]);
+                    $cUserId = $uStmt->fetchColumn();
                     $stmt = $pdo->prepare('
                         UPDATE bonus_claim_requests 
                         SET status = \'rejected\', processed_at = NOW(), processed_by = :adminId, rejection_reason = :reason 
@@ -1666,6 +1691,9 @@ try {
                     ');
                     $stmt->execute(['adminId' => $currentAdmin['id'], 'reason' => $reason ?: null, 'id' => $claimId]);
                     recordAdminAudit($currentAdmin['id'], 'referral_claim_reject', 'bonus_claim_requests', $claimId, ['reason' => $reason ?: null]);
+                    if ($cUserId) {
+                        triggerPusherEvent("user-{$cUserId}", 'wallet-updated', ['type' => 'bonus_rejected']);
+                    }
                     jsonResponse(['success' => true]);
                 }
             }

@@ -227,6 +227,10 @@ ob_start();
         }
     }
 
+    window.addEventListener('aeropay:realtime', (e) => {
+        const ch = e.detail?.channel;
+        if (ch === 'user' || ch === 'visibility') fetchReferrals();
+    });
     document.addEventListener('DOMContentLoaded', fetchReferrals);
 </script>
 <?php

@@ -140,6 +140,11 @@ ob_start();
         }
     });
 
+    window.addEventListener('aeropay:realtime', (e) => {
+        const ch = e.detail?.channel;
+        if (ch !== 'marketplace' && ch !== 'user' && ch !== 'visibility') return;
+        fetchMarketplace(true);
+    });
     document.addEventListener('DOMContentLoaded', fetchMarketplace);
 </script>
 <?php

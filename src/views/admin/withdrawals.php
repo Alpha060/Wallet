@@ -168,6 +168,10 @@ ob_start();
         }
     }
 
+    window.addEventListener('aeropay:realtime', (e) => {
+        const d = e.detail;
+        if ((d?.channel === 'admin' && d?.type === 'new_withdrawal') || d?.channel === 'visibility') fetchWithdrawals();
+    });
     document.addEventListener('DOMContentLoaded', fetchWithdrawals);
 </script>
 <?php
