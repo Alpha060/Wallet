@@ -168,9 +168,32 @@ $csrfToken = generateCsrfToken();
             sync();
         })();
 
-        // Referral Code Validation
+        // Referral Code Validation + Auto-fill from ?ref= query parameter
         const referralInput = document.getElementById('referralCode');
         const referralStatus = document.getElementById('referral-status');
+
+        async function verifyReferralCodeValue(code) {
+            referralStatus.innerText = '';
+            referralStatus.className = 'ref-status';
+            if (code.length !== 6) return;
+            try {
+                const data = await apiRequest('/api/referrals/verify', {
+                    method: 'POST',
+                    body: { referralCode: code }
+                });
+
+                if (data.valid) {
+                    referralStatus.innerText = `Referred by: ${data.referrerName}`;
+                    referralStatus.style.color = 'var(--success)';
+                } else {
+                    referralStatus.innerText = 'Invalid referral code';
+                    referralStatus.style.color = 'var(--destructive)';
+                }
+            } catch (err) {
+                referralStatus.innerText = 'Error verifying referral code';
+                referralStatus.style.color = 'var(--destructive)';
+            }
+        }
 
         let debounceTimeout;
         referralInput.addEventListener('input', (e) => {
@@ -182,27 +205,20 @@ $csrfToken = generateCsrfToken();
             referralStatus.className = 'ref-status';
 
             if (code.length === 6) {
-                debounceTimeout = setTimeout(async () => {
-                    try {
-                        const data = await apiRequest('/api/referrals/verify', {
-                            method: 'POST',
-                            body: { referralCode: code }
-                        });
-
-                        if (data.valid) {
-                            referralStatus.innerText = `Referred by: ${data.referrerName}`;
-                            referralStatus.style.color = 'var(--success)';
-                        } else {
-                            referralStatus.innerText = 'Invalid referral code';
-                            referralStatus.style.color = 'var(--destructive)';
-                        }
-                    } catch (err) {
-                        referralStatus.innerText = 'Error verifying referral code';
-                        referralStatus.style.color = 'var(--destructive)';
-                    }
-                }, 400);
+                debounceTimeout = setTimeout(() => verifyReferralCodeValue(code), 400);
             }
         });
+
+        // Auto-fill ?ref=CODE from invite link
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const rawRef = params.get('ref') || params.get('referralCode') || params.get('code') || '';
+            const cleanRef = rawRef.trim().toUpperCase().slice(0, 6);
+            if (cleanRef) {
+                referralInput.value = cleanRef;
+                verifyReferralCodeValue(cleanRef);
+            }
+        })();
 
         // Form Submit
         const form = document.getElementById('register-form');

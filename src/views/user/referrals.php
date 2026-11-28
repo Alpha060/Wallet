@@ -13,9 +13,16 @@ ob_start();
 <div class="bento-grid">
     <div class="glass-card">
         <div style="color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;"><?= __('My Referral Code') ?></div>
-        <div style="display: flex; gap: 12px; align-items: center;">
-            <h2 style="font-size: 1.8rem; font-weight: 800; font-family: monospace; color: var(--foreground);" id="my-referral-code">------</h2>
-            <button class="btn-secondary" onclick="copyReferralCode()" style="padding: 8px 12px; font-size: 0.8rem;"><?= __('Copy') ?></button>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <h2 style="font-size: 1.8rem; font-weight: 800; font-family: monospace; color: var(--foreground); margin: 0;" id="my-referral-code">------</h2>
+            <button type="button" class="btn-secondary" onclick="copyReferralCode()" style="padding: 8px 12px; font-size: 0.8rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                <?= __('Copy') ?>
+            </button>
+            <button type="button" class="btn-primary" onclick="shareReferralInvite()" style="padding: 8px 14px; font-size: 0.8rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+                <?= __('Share') ?>
+            </button>
         </div>
     </div>
     <div class="glass-card">
@@ -56,12 +63,41 @@ ob_start();
     }
 
     function copyReferralCode() {
-        const code = document.getElementById('my-referral-code').innerText;
+        const code = document.getElementById('my-referral-code').innerText.trim();
+        if (!code || code === '------') return;
         navigator.clipboard.writeText(code).then(() => {
             Toast.show('<?= __('Referral code copied to clipboard!') ?>', 'success');
         }).catch(() => {
             Toast.show('<?= __('Failed to copy code') ?>', 'error');
         });
+    }
+
+    async function shareReferralInvite() {
+        const code = document.getElementById('my-referral-code').innerText.trim();
+        if (!code || code === '------') return;
+
+        const inviteUrl = `${window.location.origin}/register?ref=${encodeURIComponent(code)}`;
+        const shareText = `Hey! I'm using AeroPay to earn daily rewards by watching short ads on digital assets.\n\nHow it works:\n1. Sign up with my link below\n2. Add funds (min ₹100) & pick an asset\n3. Watch a short daily ad and earn daily payouts!\n\nReferral Code: ${code}\nJoin here: ${inviteUrl}`;
+
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: 'Join AeroPay',
+                    text: shareText,
+                    url: inviteUrl
+                });
+                return;
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+        }
+
+        try {
+            await navigator.clipboard.writeText(shareText);
+            Toast.show('<?= __('Invite message & link copied to clipboard!') ?>', 'success');
+        } catch (err) {
+            Toast.show('<?= __('Failed to copy invite link') ?>', 'error');
+        }
     }
 
     async function fetchReferrals() {
