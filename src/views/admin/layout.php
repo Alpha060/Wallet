@@ -477,7 +477,7 @@ $activePage = $activePage ?? 'dashboard';
             btn.innerText = 'Updating...';
 
             try {
-                await apiRequest('/api/auth/password', {
+                await apiRequest('/api/auth/profile', {
                     method: 'PUT',
                     body: { currentPassword, newPassword }
                 });
