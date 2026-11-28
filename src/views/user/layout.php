@@ -50,7 +50,7 @@ $backUrl = $subPageBackTargets[$activePage] ?? null;
     <?php if ($pusherKey !== ''): ?>
     <script src="https://js.pusher.com/8.4.0/pusher.min.js" defer></script>
     <?php endif; ?>
-    <script src="/app.js?v=5"></script>
+    <script src="/app.js?v=7"></script>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#0a0a0c">
     <link rel="apple-touch-icon" href="/images/aeropay-logo.png">

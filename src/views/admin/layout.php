@@ -9,6 +9,14 @@ if (!function_exists('loadEnv')) {
 loadEnv();
 $pusherKey = getenv('PUSHER_KEY') ?: '';
 $pusherCluster = getenv('PUSHER_CLUSTER') ?: 'ap2';
+$pendingDepositsCount = 0;
+$pendingWithdrawalsCount = 0;
+try {
+    if (isset($pdo)) {
+        $pendingDepositsCount = (int) $pdo->query("SELECT COUNT(*) FROM deposit_requests WHERE status = 'pending'")->fetchColumn();
+        $pendingWithdrawalsCount = (int) $pdo->query("SELECT COUNT(*) FROM withdrawal_requests WHERE status = 'pending'")->fetchColumn();
+    }
+} catch (Throwable $e) {}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -28,7 +36,7 @@ $pusherCluster = getenv('PUSHER_CLUSTER') ?: 'ap2';
     <?php if ($pusherKey !== ''): ?>
     <script src="https://js.pusher.com/8.4.0/pusher.min.js" defer></script>
     <?php endif; ?>
-    <script src="/app.js?v=5"></script>
+    <script src="/app.js?v=7"></script>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#0a0a0c">
     <link rel="apple-touch-icon" href="/images/aeropay-logo.png">
@@ -155,6 +163,15 @@ $pusherCluster = getenv('PUSHER_CLUSTER') ?: 'ap2';
         .ad-links-grid input {
             width: 100%;
         }
+        .sidebar-notif-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--destructive, #ef4444);
+            margin-left: auto;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+        }
     </style>
 </head>
 <body>
@@ -185,10 +202,12 @@ $pusherCluster = getenv('PUSHER_CLUSTER') ?: 'ap2';
                 <a href="/admin/deposits" class="nav-link <?= $activePage === 'deposits' ? 'active' : '' ?>">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sidebar-icon"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
                     <?= __('Manage Deposits') ?>
+                    <span id="sidebar-dot-deposits" class="sidebar-notif-dot" style="display: <?= $pendingDepositsCount > 0 ? 'inline-block' : 'none' ?>;" aria-label="Pending deposits"></span>
                 </a>
                 <a href="/admin/withdrawals" class="nav-link <?= $activePage === 'withdrawals' ? 'active' : '' ?>">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sidebar-icon"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
                     <?= __('Manage Withdrawals') ?>
+                    <span id="sidebar-dot-withdrawals" class="sidebar-notif-dot" style="display: <?= $pendingWithdrawalsCount > 0 ? 'inline-block' : 'none' ?>;" aria-label="Pending withdrawals"></span>
                 </a>
                 <a href="/admin/claims" class="nav-link <?= $activePage === 'claims' ? 'active' : '' ?>">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sidebar-icon"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -505,6 +524,23 @@ $pusherCluster = getenv('PUSHER_CLUSTER') ?: 'ap2';
             } finally {
                 btn.disabled = false;
                 btn.innerText = 'Update Password';
+            }
+        });
+
+        window.refreshAdminSidebarDots = async function () {
+            try {
+                const data = await apiRequest('/api/admin/statistics');
+                const depDot = document.getElementById('sidebar-dot-deposits');
+                const witDot = document.getElementById('sidebar-dot-withdrawals');
+                if (depDot) depDot.style.display = (data.pendingDepositsCount > 0) ? 'inline-block' : 'none';
+                if (witDot) witDot.style.display = (data.pendingWithdrawalsCount > 0) ? 'inline-block' : 'none';
+            } catch (e) {}
+        };
+
+        window.addEventListener('aeropay:realtime', (e) => {
+            const ch = e.detail?.channel;
+            if (ch === 'admin' || ch === 'visibility') {
+                window.refreshAdminSidebarDots();
             }
         });
     </script>

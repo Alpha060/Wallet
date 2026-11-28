@@ -181,7 +181,11 @@ async function apiRequest(path, options = {}) {
         throw new Error(errorData?.error?.message || 'Request failed');
     }
 
-    return await response.json();
+    const json = await response.json();
+    if (window.refreshAdminSidebarDots && isMutating && path.startsWith('/api/admin/')) {
+        window.refreshAdminSidebarDots();
+    }
+    return json;
 }
 
 // Swipe Slider Widget
@@ -361,6 +365,244 @@ function initPasswordToggles() {
     });
 }
 
+const TopNotice = {
+    current: null,
+    timer: null,
+
+    show({ title, message = '', reason = '', variant = 'success' }) {
+        if (this.current) {
+            clearTimeout(this.timer);
+            this.current.remove();
+            this.current = null;
+        }
+
+        const isError = variant === 'error';
+        const accent = isError ? '#ef4444' : '#22c55e';
+        const bg = document.documentElement.classList.contains('dark')
+            ? 'rgba(18, 18, 22, 0.96)'
+            : 'rgba(255, 255, 255, 0.97)';
+
+        const el = document.createElement('div');
+        el.setAttribute('role', 'status');
+        el.style.cssText = [
+            'position: fixed',
+            'top: calc(env(safe-area-inset-top, 0px) + 12px)',
+            'left: 50%',
+            'transform: translate(-50%, -18px)',
+            'opacity: 0',
+            'width: min(92vw, 420px)',
+            `background: ${bg}`,
+            'color: var(--foreground, #111827)',
+            `border: 1px solid ${isError ? 'rgba(239, 68, 68, 0.35)' : 'rgba(34, 197, 94, 0.35)'}`,
+            `border-left: 4px solid ${accent}`,
+            'border-radius: 14px',
+            'padding: 12px 14px',
+            'box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22)',
+            'backdrop-filter: blur(12px)',
+            'z-index: 9999',
+            'transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease',
+            'touch-action: none',
+            'user-select: none',
+            'cursor: grab'
+        ].join(';');
+
+        const row = document.createElement('div');
+        row.style.cssText = 'display: flex; align-items: flex-start; gap: 10px;';
+
+        const icon = document.createElement('div');
+        icon.style.cssText = `width: 24px; height: 24px; border-radius: 50%; background: ${isError ? 'rgba(239,68,68,0.14)' : 'rgba(34,197,94,0.14)'}; color: ${accent}; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;`;
+        icon.innerHTML = isError
+            ? '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+            : '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+        const body = document.createElement('div');
+        body.style.cssText = 'flex: 1; min-width: 0;';
+
+        const titleEl = document.createElement('div');
+        titleEl.style.cssText = 'font-weight: 700; font-size: 0.88rem; line-height: 1.25;';
+        titleEl.textContent = title;
+        body.appendChild(titleEl);
+
+        if (message) {
+            const msgEl = document.createElement('div');
+            msgEl.style.cssText = 'font-size: 0.78rem; color: var(--muted, #6b7280); margin-top: 2px; line-height: 1.35;';
+            msgEl.textContent = message;
+            body.appendChild(msgEl);
+        }
+
+        if (reason) {
+            const reasonEl = document.createElement('div');
+            reasonEl.style.cssText = 'margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(239, 68, 68, 0.08); color: var(--foreground, #111827); font-size: 0.76rem; line-height: 1.35; word-break: break-word;';
+            const label = document.createElement('strong');
+            label.textContent = 'Admin note: ';
+            reasonEl.appendChild(label);
+            reasonEl.appendChild(document.createTextNode(reason));
+            body.appendChild(reasonEl);
+        }
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.setAttribute('aria-label', 'Close notification');
+        closeBtn.style.cssText = 'background: none; border: none; color: var(--muted, #6b7280); cursor: pointer; padding: 2px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;';
+        closeBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+
+        row.appendChild(icon);
+        row.appendChild(body);
+        row.appendChild(closeBtn);
+        el.appendChild(row);
+        document.body.appendChild(el);
+        this.current = el;
+
+        const dismiss = (dx = 0, dy = -28) => {
+            if (!el.parentNode) return;
+            clearTimeout(this.timer);
+            el.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
+            el.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`;
+            el.style.opacity = '0';
+            setTimeout(() => {
+                el.remove();
+                if (this.current === el) this.current = null;
+            }, 210);
+        };
+
+        closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dismiss(0, -28);
+        });
+
+        let startX = 0;
+        let startY = 0;
+        let dx = 0;
+        let dy = 0;
+        let dragging = false;
+
+        const onStart = (x, y) => {
+            startX = x;
+            startY = y;
+            dx = 0;
+            dy = 0;
+            dragging = true;
+            clearTimeout(this.timer);
+            el.style.transition = 'none';
+        };
+
+        const onMove = (x, y) => {
+            if (!dragging) return;
+            dx = x - startX;
+            dy = Math.min(20, y - startY);
+            const dist = Math.max(Math.abs(dx) / 140, Math.max(0, -dy) / 70);
+            el.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`;
+            el.style.opacity = String(Math.max(0.2, 1 - dist * 0.75));
+        };
+
+        const onEnd = () => {
+            if (!dragging) return;
+            dragging = false;
+            if (dy < -32 || Math.abs(dx) > 65) {
+                dismiss(Math.abs(dx) > 65 ? (dx > 0 ? 160 : -160) : 0, dy < -32 ? -60 : 0);
+            } else {
+                el.style.transition = 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease';
+                el.style.transform = 'translate(-50%, 0)';
+                el.style.opacity = '1';
+                this.timer = setTimeout(() => dismiss(0, -28), 9000);
+            }
+        };
+
+        el.addEventListener('touchstart', (e) => {
+            if (e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        el.addEventListener('touchmove', (e) => {
+            if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        el.addEventListener('touchend', onEnd);
+        el.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && e.button === 0 && !e.target.closest('button')) {
+                onStart(e.clientX, e.clientY);
+                el.setPointerCapture(e.pointerId);
+            }
+        });
+        el.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'mouse' && dragging) onMove(e.clientX, e.clientY);
+        });
+        el.addEventListener('pointerup', (e) => {
+            if (e.pointerType === 'mouse') onEnd();
+        });
+
+        requestAnimationFrame(() => {
+            el.style.transform = 'translate(-50%, 0)';
+            el.style.opacity = '1';
+        });
+
+        this.timer = setTimeout(() => dismiss(0, -28), 10000);
+    }
+};
+
+function showWalletNotice(data, extraCount = 0) {
+    if (!data || !data.type) return;
+    const amountText = data.amount
+        ? `₹${(Number(data.amount) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        : '';
+    const notices = {
+        deposit_approved: {
+            title: 'Deposit Approved',
+            message: amountText ? `${amountText} added to your wallet balance.` : 'Your wallet balance has been updated.',
+            variant: 'success'
+        },
+        deposit_rejected: {
+            title: 'Deposit Rejected',
+            message: 'Your deposit request was not approved.',
+            variant: 'error'
+        },
+        withdrawal_completed: {
+            title: 'Withdrawal Completed',
+            message: 'Your withdrawal request has been processed.',
+            variant: 'success'
+        },
+        withdrawal_rejected: {
+            title: 'Withdrawal Rejected',
+            message: amountText ? `${amountText} has been returned to your wallet.` : 'Funds have been returned to your wallet.',
+            variant: 'error'
+        },
+        bonus_approved: {
+            title: 'Referral Bonus Approved',
+            message: amountText ? `${amountText} credited to your wallet.` : 'Your referral bonus has been credited.',
+            variant: 'success'
+        },
+        bonus_rejected: {
+            title: 'Referral Bonus Rejected',
+            message: 'Your referral bonus claim was rejected.',
+            variant: 'error'
+        }
+    };
+    const cfg = notices[data.type];
+    if (!cfg) return;
+    const suffix = extraCount > 0 ? ` (+${extraCount} more in History)` : '';
+    TopNotice.show({
+        ...cfg,
+        message: `${cfg.message}${suffix}`,
+        reason: data.reason || ''
+    });
+}
+
+async function checkUnseenNotifications() {
+    const cfg = window.AEROPAY_PUSHER;
+    if (!cfg || !cfg.userId || cfg.isAdmin) return;
+    try {
+        const res = await apiRequest('/api/user/notifications/unseen');
+        const list = res?.notifications || [];
+        if (list.length === 0) return;
+
+        showWalletNotice(list[0], list.length - 1);
+        const ids = list.map(n => n.id).filter(Boolean);
+        if (ids.length > 0) {
+            apiRequest('/api/user/notifications/seen', {
+                method: 'POST',
+                body: { ids }
+            }).catch(() => {});
+        }
+    } catch (e) {}
+}
+
 function initRealtimePusher() {
     const cfg = window.AEROPAY_PUSHER;
     if (!cfg || !cfg.key || typeof Pusher === 'undefined') return;
@@ -380,17 +622,12 @@ function initRealtimePusher() {
     if (cfg.userId) {
         const userChannel = pusher.subscribe(`user-${cfg.userId}`);
         userChannel.bind('wallet-updated', (data) => {
-            const messages = {
-                deposit_approved: 'Deposit approved! Balance updated.',
-                deposit_rejected: 'Deposit request was rejected.',
-                withdrawal_completed: 'Withdrawal completed!',
-                withdrawal_rejected: 'Withdrawal rejected. Funds returned.',
-                bonus_approved: 'Referral bonus approved!',
-                bonus_rejected: 'Referral bonus claim rejected.'
-            };
-            if (data && data.type && messages[data.type]) {
-                const isError = data.type.endsWith('_rejected');
-                Toast.show(messages[data.type], isError ? 'error' : 'success');
+            showWalletNotice(data);
+            if (data && data.notificationId) {
+                apiRequest('/api/user/notifications/seen', {
+                    method: 'POST',
+                    body: { ids: [data.notificationId] }
+                }).catch(() => {});
             }
             emitRealtime('user', 'wallet-updated', data);
         });
@@ -431,6 +668,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPasswordToggles();
     initLanguageToggle();
     initRealtimePusher();
+    checkUnseenNotifications();
     
     // Register Service Worker for PWA
     if ('serviceWorker' in navigator) {

@@ -365,6 +365,35 @@ try {
             jsonResponse(getUserBalanceBreakdown($pdo, $currentUser['id']));
         }
 
+        else if ($route === 'user/notifications/unseen' && $method === 'GET') {
+            ensureUserNotificationsTable($pdo);
+            $stmt = $pdo->prepare('SELECT id, type, amount, reason, created_at FROM user_notifications WHERE user_id = :uid AND is_seen = 0 ORDER BY id DESC LIMIT 10');
+            $stmt->execute(['uid' => $currentUser['id']]);
+            $rows = $stmt->fetchAll();
+            foreach ($rows as &$r) {
+                $r['id'] = (int)$r['id'];
+                $r['amount'] = $r['amount'] !== null ? (int)$r['amount'] : null;
+            }
+            jsonResponse(['notifications' => $rows]);
+        }
+
+        else if ($route === 'user/notifications/seen' && $method === 'POST') {
+            ensureUserNotificationsTable($pdo);
+            $ids = $input['ids'] ?? [];
+            if (is_array($ids) && count($ids) > 0) {
+                $cleanIds = array_values(array_filter(array_map('intval', $ids), fn($v) => $v > 0));
+                if (count($cleanIds) > 0) {
+                    $placeholders = implode(',', array_fill(0, count($cleanIds), '?'));
+                    $stmt = $pdo->prepare("UPDATE user_notifications SET is_seen = 1 WHERE user_id = ? AND id IN ($placeholders)");
+                    $stmt->execute(array_merge([$currentUser['id']], $cleanIds));
+                }
+            } else {
+                $stmt = $pdo->prepare('UPDATE user_notifications SET is_seen = 1 WHERE user_id = :uid AND is_seen = 0');
+                $stmt->execute(['uid' => $currentUser['id']]);
+            }
+            jsonResponse(['success' => true]);
+        }
+
         else if ($route === 'user/home-data' && $method === 'GET') {
             // Consolidated bootstrap endpoint for Home page (reduces 3-4 HTTP+DB roundtrips to 1)
             $pdo->exec('UPDATE user_investments SET is_sold = TRUE, sold_at = NOW() WHERE is_sold = FALSE AND expires_at <= NOW()');
@@ -1548,7 +1577,7 @@ try {
                         ]);
 
                         $pdo->commit();
-                        triggerPusherEvent("user-{$deposit['user_id']}", 'wallet-updated', ['type' => 'deposit_approved', 'amount' => (int)$deposit['amount']]);
+                        notifyUserWalletEvent($pdo, (int)$deposit['user_id'], 'deposit_approved', ['amount' => (int)$deposit['amount']]);
                         jsonResponse(['success' => true]);
                     } catch (Exception $e) {
                         $pdo->rollBack();
@@ -1569,7 +1598,7 @@ try {
                     $stmt->execute(['adminId' => $currentAdmin['id'], 'reason' => $reason ?: null, 'id' => $depositId]);
                     recordAdminAudit($currentAdmin['id'], 'deposit_reject', 'deposit_requests', $depositId, ['reason' => $reason ?: null]);
                     if ($depUserId) {
-                        triggerPusherEvent("user-{$depUserId}", 'wallet-updated', ['type' => 'deposit_rejected']);
+                        notifyUserWalletEvent($pdo, (int)$depUserId, 'deposit_rejected', ['reason' => $reason ?: null]);
                     }
                     jsonResponse(['success' => true]);
                 }
@@ -1591,7 +1620,7 @@ try {
                     $stmt->execute(['adminId' => $currentAdmin['id'], 'id' => $withdrawalId]);
                     recordAdminAudit($currentAdmin['id'], 'withdrawal_confirm', 'withdrawal_requests', $withdrawalId);
                     if ($wUserId) {
-                        triggerPusherEvent("user-{$wUserId}", 'wallet-updated', ['type' => 'withdrawal_completed']);
+                        notifyUserWalletEvent($pdo, (int)$wUserId, 'withdrawal_completed');
                     }
                     jsonResponse(['success' => true]);
                 } 
@@ -1625,7 +1654,7 @@ try {
 
                         $pdo->commit();
                         recordAdminAudit($currentAdmin['id'], 'withdrawal_reject', 'withdrawal_requests', $withdrawalId, ['reason' => $reason ?: null]);
-                        triggerPusherEvent("user-{$withdrawal['user_id']}", 'wallet-updated', ['type' => 'withdrawal_rejected', 'amount' => (int)$withdrawal['amount']]);
+                        notifyUserWalletEvent($pdo, (int)$withdrawal['user_id'], 'withdrawal_rejected', ['amount' => (int)$withdrawal['amount'], 'reason' => $reason ?: null]);
                         jsonResponse(['success' => true]);
                     } catch (Exception $e) {
                         $pdo->rollBack();
@@ -1672,7 +1701,7 @@ try {
 
                         $pdo->commit();
                         recordAdminAudit($currentAdmin['id'], 'referral_claim_approve', 'bonus_claim_requests', $claimId, ['amount' => $claim['amount'], 'userId' => $claim['user_id']]);
-                        triggerPusherEvent("user-{$claim['user_id']}", 'wallet-updated', ['type' => 'bonus_approved', 'amount' => (int)$claim['amount']]);
+                        notifyUserWalletEvent($pdo, (int)$claim['user_id'], 'bonus_approved', ['amount' => (int)$claim['amount']]);
                         jsonResponse(['success' => true]);
                     } catch (Exception $e) {
                         $pdo->rollBack();
@@ -1692,7 +1721,7 @@ try {
                     $stmt->execute(['adminId' => $currentAdmin['id'], 'reason' => $reason ?: null, 'id' => $claimId]);
                     recordAdminAudit($currentAdmin['id'], 'referral_claim_reject', 'bonus_claim_requests', $claimId, ['reason' => $reason ?: null]);
                     if ($cUserId) {
-                        triggerPusherEvent("user-{$cUserId}", 'wallet-updated', ['type' => 'bonus_rejected']);
+                        notifyUserWalletEvent($pdo, (int)$cUserId, 'bonus_rejected', ['reason' => $reason ?: null]);
                     }
                     jsonResponse(['success' => true]);
                 }

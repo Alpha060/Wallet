@@ -475,3 +475,51 @@ function triggerPusherEvent($channel, $event, $data = []) {
 
     return $httpCode >= 200 && $httpCode < 300;
 }
+
+/**
+ * Ensure user_notifications table exists (idempotent, once per request).
+ */
+function ensureUserNotificationsTable(PDO $pdo) {
+    static $ensured = false;
+    if ($ensured) return;
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS user_notifications (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            type VARCHAR(50) NOT NULL,
+            amount BIGINT NULL,
+            reason TEXT NULL,
+            is_seen TINYINT(1) NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_user_unseen (user_id, is_seen, id)
+        )
+    ");
+    $ensured = true;
+}
+
+/**
+ * Persist a user wallet notification for offline/logged-out delivery and broadcast via Pusher.
+ */
+function notifyUserWalletEvent(PDO $pdo, int $userId, string $type, array $data = []) {
+    if ($userId <= 0) return false;
+    $notificationId = 0;
+    try {
+        ensureUserNotificationsTable($pdo);
+        $stmt = $pdo->prepare('INSERT INTO user_notifications (user_id, type, amount, reason) VALUES (:uid, :type, :amount, :reason)');
+        $stmt->execute([
+            'uid' => $userId,
+            'type' => $type,
+            'amount' => isset($data['amount']) ? (int)$data['amount'] : null,
+            'reason' => isset($data['reason']) && $data['reason'] !== '' ? (string)$data['reason'] : null,
+        ]);
+        $notificationId = (int)$pdo->lastInsertId();
+    } catch (Throwable $e) {
+        // Non-fatal: still attempt Pusher broadcast
+    }
+
+    $payload = array_merge(['type' => $type], $data);
+    if ($notificationId > 0) {
+        $payload['notificationId'] = $notificationId;
+    }
+    return triggerPusherEvent("user-{$userId}", 'wallet-updated', $payload);
+}
