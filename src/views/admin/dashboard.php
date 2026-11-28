@@ -10,32 +10,32 @@ $activePage = "dashboard";
 
 ob_start();
 ?>
-<div class="bento-grid">
-    <div class="glass-card" id="card-pending-deposits">
-        <div style="color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;"><?= __('Pending Deposits') ?></div>
-        <h2 style="font-size: 2.2rem; font-weight: 800; color: var(--foreground);" id="stats-pending-deposits">0</h2>
-        <a href="/admin/deposits" class="btn-secondary" style="margin-top: 12px; padding: 6px 12px; font-size: 0.75rem; text-decoration: none;"><?= __('Manage Queue') ?></a>
+<div class="admin-stats-grid">
+    <div class="glass-card admin-stat-card" id="card-pending-deposits">
+        <div class="admin-stat-label"><?= __('Pending Deposits') ?></div>
+        <h2 class="admin-stat-value" id="stats-pending-deposits">0</h2>
+        <a href="/admin/deposits" class="btn-secondary admin-stat-link"><?= __('Manage Queue') ?></a>
     </div>
-    <div class="glass-card" id="card-pending-withdrawals">
-        <div style="color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;"><?= __('Pending Withdrawals') ?></div>
-        <h2 style="font-size: 2.2rem; font-weight: 800; color: var(--foreground);" id="stats-pending-withdrawals">0</h2>
-        <a href="/admin/withdrawals" class="btn-secondary" style="margin-top: 12px; padding: 6px 12px; font-size: 0.75rem; text-decoration: none;"><?= __('Manage Queue') ?></a>
+    <div class="glass-card admin-stat-card" id="card-pending-withdrawals">
+        <div class="admin-stat-label"><?= __('Pending Withdrawals') ?></div>
+        <h2 class="admin-stat-value" id="stats-pending-withdrawals">0</h2>
+        <a href="/admin/withdrawals" class="btn-secondary admin-stat-link"><?= __('Manage Queue') ?></a>
     </div>
-    <div class="glass-card" id="card-pending-claims">
-        <div style="color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;"><?= __('Pending Bonus Claims') ?></div>
-        <h2 style="font-size: 2.2rem; font-weight: 800; color: var(--foreground);" id="stats-pending-claims">0</h2>
-        <a href="/admin/claims" class="btn-secondary" style="margin-top: 12px; padding: 6px 12px; font-size: 0.75rem; text-decoration: none;"><?= __('Manage Queue') ?></a>
+    <div class="glass-card admin-stat-card" id="card-pending-claims">
+        <div class="admin-stat-label"><?= __('Pending Bonus Claims') ?></div>
+        <h2 class="admin-stat-value" id="stats-pending-claims">0</h2>
+        <a href="/admin/claims" class="btn-secondary admin-stat-link"><?= __('Manage Queue') ?></a>
     </div>
 </div>
 
-<div class="bento-grid" style="margin-top: 32px;">
-    <div class="glass-card">
-        <div style="color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;"><?= __('Total Approved Deposits') ?></div>
-        <h2 style="font-size: 2.2rem; font-weight: 800; color: var(--success);" id="stats-approved-deposits">₹0.00</h2>
+<div class="admin-stats-grid" style="margin-top: 18px;">
+    <div class="glass-card admin-stat-card">
+        <div class="admin-stat-label"><?= __('Total Approved Deposits') ?></div>
+        <h2 class="admin-stat-value" style="color: var(--success);" id="stats-approved-deposits">₹0.00</h2>
     </div>
-    <div class="glass-card">
-        <div style="color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;"><?= __('Total Completed Withdrawals') ?></div>
-        <h2 style="font-size: 2.2rem; font-weight: 800; color: var(--destructive);" id="stats-completed-withdrawals">₹0.00</h2>
+    <div class="glass-card admin-stat-card">
+        <div class="admin-stat-label"><?= __('Total Completed Withdrawals') ?></div>
+        <h2 class="admin-stat-value" style="color: var(--destructive);" id="stats-completed-withdrawals">₹0.00</h2>
     </div>
 </div>
 

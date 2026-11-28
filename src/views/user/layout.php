@@ -30,7 +30,7 @@ $backUrl = $subPageBackTargets[$activePage] ?? null;
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="/app.css?v=10">
+    <link rel="stylesheet" href="/app.css?v=11">
     <script src="/app.js?v=4"></script>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#0a0a0c">

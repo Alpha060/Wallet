@@ -2412,4 +2412,58 @@ dialog.aeropay-dialog::backdrop {
     }
 }
 
+/* ─── Admin Dashboard Mobile-Friendly Grid ─── */
+.admin-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+}
+
+.admin-stat-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-inline-size: 0;
+}
+
+.admin-stat-label {
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+}
+
+.admin-stat-value {
+    font-size: clamp(1.25rem, 1rem + 1.4vw, 2.1rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--foreground);
+    margin: 0;
+    word-break: break-word;
+}
+
+.admin-stat-link {
+    margin-top: auto;
+    padding: 7px 12px;
+    font-size: 0.75rem;
+    text-decoration: none;
+    margin-top: 12px;
+}
+
+@media (max-width: 768px) {
+    .admin-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .admin-stat-card {
+        padding: 14px;
+        border-radius: 16px;
+    }
+    .admin-stat-label {
+        font-size: 0.68rem;
+    }
+}
+
 
