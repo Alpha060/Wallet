@@ -51,8 +51,8 @@ $scheme = strtolower($parsedUrl['scheme'] ?? 'mysql');
 $host = $parsedUrl['host'] ?? '127.0.0.1';
 $port = $parsedUrl['port'] ?? null;
 $dbName = ltrim($parsedUrl['path'] ?? '', '/');
-$user = $parsedUrl['user'] ?? '';
-$password = $parsedUrl['pass'] ?? '';
+$user = isset($parsedUrl['user']) ? urldecode($parsedUrl['user']) : '';
+$password = isset($parsedUrl['pass']) ? urldecode($parsedUrl['pass']) : '';
 
 $options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
