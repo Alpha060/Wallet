@@ -96,6 +96,51 @@ ob_start();
         }
     }
 
+    function openShareSheet(shareText, inviteUrl) {
+        const existing = document.getElementById('aeropay-share-sheet');
+        if (existing) existing.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'aeropay-share-sheet';
+        overlay.style.cssText = 'position: fixed; inset: 0; background: rgba(2, 6, 23, 0.55); z-index: 9999; display: flex; align-items: flex-end; justify-content: center; padding: 12px;';
+
+        const isDark = document.documentElement.classList.contains('dark');
+        const card = document.createElement('div');
+        card.style.cssText = `width: min(100%, 420px); background: ${isDark ? '#141418' : '#ffffff'}; color: var(--foreground, #111827); border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: 0 -10px 35px rgba(0,0,0,0.25);`;
+
+        const encodedText = encodeURIComponent(shareText);
+        const encodedUrl = encodeURIComponent(inviteUrl);
+
+        card.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <strong style="font-size: 1rem;">Share Invite</strong>
+                <button type="button" id="share-sheet-close" aria-label="Close" style="background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px; font-size: 1.2rem; line-height: 1;">&times;</button>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                <a href="https://wa.me/?text=${encodedText}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="text-decoration: none; justify-content: center; padding: 11px 12px; font-size: 0.85rem;">WhatsApp</a>
+                <a href="https://t.me/share/url?url=${encodedUrl}&text=${encodedText}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="text-decoration: none; justify-content: center; padding: 11px 12px; font-size: 0.85rem;">Telegram</a>
+                <a href="sms:?body=${encodedText}" class="btn-secondary" style="text-decoration: none; justify-content: center; padding: 11px 12px; font-size: 0.85rem;">SMS</a>
+                <button type="button" id="share-sheet-copy" class="btn-primary" style="justify-content: center; padding: 11px 12px; font-size: 0.85rem; color: #000000;">Copy Message</button>
+            </div>
+        `;
+
+        overlay.appendChild(card);
+        document.body.appendChild(overlay);
+
+        const close = () => overlay.remove();
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+        card.querySelector('#share-sheet-close')?.addEventListener('click', close);
+        card.querySelector('#share-sheet-copy')?.addEventListener('click', async () => {
+            const ok = await copyTextSafe(shareText);
+            if (ok) {
+                Toast.show('<?= __('Invite message & link copied to clipboard!') ?>', 'success');
+                close();
+            } else {
+                window.prompt('<?= __('Copy your invite link:') ?>', inviteUrl);
+            }
+        });
+    }
+
     async function shareReferralInvite() {
         const code = document.getElementById('my-referral-code').innerText.trim();
         if (!code || code === '------') return;
@@ -107,20 +152,22 @@ ob_start();
             try {
                 await navigator.share({
                     title: 'Join AeroPay',
-                    text: shareText
+                    text: shareText,
+                    url: inviteUrl
                 });
                 return;
             } catch (err) {
                 if (err && err.name === 'AbortError') return;
+                try {
+                    await navigator.share({ title: 'Join AeroPay', text: shareText });
+                    return;
+                } catch (err2) {
+                    if (err2 && err2.name === 'AbortError') return;
+                }
             }
         }
 
-        const ok = await copyTextSafe(shareText);
-        if (ok) {
-            Toast.show('<?= __('Invite message & link copied to clipboard!') ?>', 'success');
-        } else {
-            window.prompt('<?= __('Copy your invite link:') ?>', inviteUrl);
-        }
+        openShareSheet(shareText, inviteUrl);
     }
 
     async function fetchReferrals() {
