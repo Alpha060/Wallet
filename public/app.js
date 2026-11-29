@@ -662,6 +662,101 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
+function initInstallPrompt() {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) return;
+
+    try {
+        const dismissedAt = Number(localStorage.getItem('aeropay_install_dismissed_at') || '0');
+        if (dismissedAt && (Date.now() - dismissedAt) < 3 * 24 * 60 * 60 * 1000) {
+            return;
+        }
+    } catch (e) {}
+
+    let deferredPrompt = null;
+
+    const showPopup = (isIos) => {
+        if (document.getElementById('aeropay-install-popup')) return;
+
+        const isDark = document.documentElement.classList.contains('dark');
+        const wrap = document.createElement('div');
+        wrap.id = 'aeropay-install-popup';
+        wrap.style.cssText = [
+            'position: fixed',
+            'bottom: calc(env(safe-area-inset-bottom, 0px) + 76px)',
+            'left: 50%',
+            'transform: translate(-50%, 16px)',
+            'opacity: 0',
+            'width: min(92vw, 400px)',
+            `background: ${isDark ? 'rgba(20, 20, 25, 0.97)' : 'rgba(255, 255, 255, 0.98)'}`,
+            'color: var(--foreground, #111827)',
+            'border: 1px solid var(--border, rgba(0,0,0,0.1))',
+            'border-radius: 16px',
+            'padding: 14px',
+            'box-shadow: 0 14px 36px rgba(0, 0, 0, 0.2)',
+            'backdrop-filter: blur(12px)',
+            'z-index: 9998',
+            'transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease'
+        ].join(';');
+
+        wrap.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <img src="/images/aeropay-logo.png" alt="AeroPay" style="width: 40px; height: 40px; border-radius: 10px; object-fit: contain; flex-shrink: 0;">
+                <div style="flex: 1; min-width: 0;">
+                    <div style="font-weight: 800; font-size: 0.92rem; line-height: 1.2;">Install AeroPay App</div>
+                    <div style="font-size: 0.78rem; color: var(--muted, #6b7280); margin-top: 2px; line-height: 1.35;">
+                        ${isIos ? 'Tap Share and select "Add to Home Screen" for quick access.' : 'Install for faster access & instant real-time alerts.'}
+                    </div>
+                </div>
+                <button type="button" id="aeropay-install-close" aria-label="Dismiss" style="background: none; border: none; color: var(--muted, #6b7280); cursor: pointer; padding: 4px; display: inline-flex; align-items: center; justify-content: center;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            ${isIos ? '' : `
+            <div style="display: flex; gap: 8px; margin-top: 12px;">
+                <button type="button" id="aeropay-install-later" class="btn-secondary" style="flex: 1; padding: 8px 12px; font-size: 0.82rem;">Not Now</button>
+                <button type="button" id="aeropay-install-btn" class="btn-primary" style="flex: 1; padding: 8px 12px; font-size: 0.82rem; color: #000000;">Install App</button>
+            </div>
+            `}
+        `;
+
+        document.body.appendChild(wrap);
+        requestAnimationFrame(() => {
+            wrap.style.transform = 'translate(-50%, 0)';
+            wrap.style.opacity = '1';
+        });
+
+        const dismiss = () => {
+            try { localStorage.setItem('aeropay_install_dismissed_at', String(Date.now())); } catch (e) {}
+            wrap.style.transform = 'translate(-50%, 16px)';
+            wrap.style.opacity = '0';
+            setTimeout(() => wrap.remove(), 240);
+        };
+
+        wrap.querySelector('#aeropay-install-close')?.addEventListener('click', dismiss);
+        wrap.querySelector('#aeropay-install-later')?.addEventListener('click', dismiss);
+        wrap.querySelector('#aeropay-install-btn')?.addEventListener('click', async () => {
+            if (!deferredPrompt) return dismiss();
+            deferredPrompt.prompt();
+            try { await deferredPrompt.userChoice; } catch (e) {}
+            deferredPrompt = null;
+            wrap.remove();
+        });
+    };
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        setTimeout(() => showPopup(false), 1200);
+    });
+
+    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+    if (isIos && isSafari) {
+        setTimeout(() => showPopup(true), 1500);
+    }
+}
+
 // Initializer
 document.addEventListener('DOMContentLoaded', () => {
     Toast.init();
@@ -669,6 +764,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initLanguageToggle();
     initRealtimePusher();
     checkUnseenNotifications();
+    initInstallPrompt();
     
     // Register Service Worker for PWA
     if ('serviceWorker' in navigator) {

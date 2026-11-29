@@ -62,14 +62,38 @@ ob_start();
         return '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function copyReferralCode() {
+    async function copyTextSafe(text) {
+        if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (e) {}
+        }
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position: fixed; top: 0; left: 0; width: 2em; height: 2em; padding: 0; border: none; outline: none; box-shadow: none; background: transparent; opacity: 0; font-size: 16px;';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            const ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            if (ok) return true;
+        } catch (e) {}
+        return false;
+    }
+
+    async function copyReferralCode() {
         const code = document.getElementById('my-referral-code').innerText.trim();
         if (!code || code === '------') return;
-        navigator.clipboard.writeText(code).then(() => {
+        const ok = await copyTextSafe(code);
+        if (ok) {
             Toast.show('<?= __('Referral code copied to clipboard!') ?>', 'success');
-        }).catch(() => {
-            Toast.show('<?= __('Failed to copy code') ?>', 'error');
-        });
+        } else {
+            window.prompt('<?= __('Copy your referral code:') ?>', code);
+        }
     }
 
     async function shareReferralInvite() {
@@ -83,8 +107,7 @@ ob_start();
             try {
                 await navigator.share({
                     title: 'Join AeroPay',
-                    text: shareText,
-                    url: inviteUrl
+                    text: shareText
                 });
                 return;
             } catch (err) {
@@ -92,11 +115,11 @@ ob_start();
             }
         }
 
-        try {
-            await navigator.clipboard.writeText(shareText);
+        const ok = await copyTextSafe(shareText);
+        if (ok) {
             Toast.show('<?= __('Invite message & link copied to clipboard!') ?>', 'success');
-        } catch (err) {
-            Toast.show('<?= __('Failed to copy invite link') ?>', 'error');
+        } else {
+            window.prompt('<?= __('Copy your invite link:') ?>', inviteUrl);
         }
     }
 

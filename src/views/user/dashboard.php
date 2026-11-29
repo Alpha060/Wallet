@@ -71,19 +71,27 @@ ob_start();
             </a>
         </div>
     </div>
+</section>
 
-    <!-- Shown prominently when user has 0 balance and no unwatched ads -->
-    <div class="wallet-focus-banner" id="wallet-focus-banner" style="display: none;">
-        <div style="font-weight: 700; font-size: 0.9rem; color: #ffffff;">
+<!-- Standalone onboarding card when user has 0 balance and no unwatched ads -->
+<section class="glass-card wallet-focus-banner" id="wallet-focus-banner" style="display: none; margin-bottom: 24px;">
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div style="font-weight: 800; font-size: 1rem; color: var(--foreground);">
             <?= __('Add money to your wallet to get started') ?>
         </div>
-        <p style="font-size: 0.8rem; margin: 0; line-height: 1.45;">
+        <p style="font-size: 0.85rem; margin: 0; line-height: 1.5; color: var(--muted);">
             <?= __('Once your deposit is approved, marketplace products will appear right here so you can buy and earn daily ad rewards.') ?>
         </p>
         <div class="wallet-focus-steps">
             <span class="wallet-focus-step">1. <?= __('Add Money') ?></span>
             <span class="wallet-focus-step">2. <?= __('Buy Image Asset') ?></span>
             <span class="wallet-focus-step">3. <?= __('Watch Daily Ad & Earn') ?></span>
+        </div>
+        <div style="margin-top: 4px;">
+            <a href="/deposit" class="btn-primary" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; font-size: 0.88rem; text-decoration: none; color: #000000;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                <?= __('Deposit Now') ?>
+            </a>
         </div>
     </div>
 </section>

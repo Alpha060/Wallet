@@ -26,11 +26,10 @@ $csrfToken = generateCsrfToken();
         (function () {
             try {
                 var stored = localStorage.getItem('theme');
-                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                var isDark = stored === 'dark' || (stored !== 'light' && prefersDark);
+                var isDark = stored === 'dark';
                 document.documentElement.classList.toggle('dark', isDark);
                 var meta = document.querySelector('meta[name="color-scheme"]');
-                if (meta) meta.content = stored === 'light' || stored === 'dark' ? stored : 'light dark';
+                if (meta) meta.content = isDark ? 'dark' : 'light';
             } catch (e) {}
         })();
     </script>
@@ -159,9 +158,8 @@ $csrfToken = generateCsrfToken();
             function sync() { btn.innerHTML = document.documentElement.classList.contains('dark') ? sunSvg : moonSvg; }
             btn.addEventListener('click', () => {
                 const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
-                const sys = sysDark ? sysDark.matches : false;
-                if ((next === 'dark') === sys) { localStorage.removeItem('theme'); if (meta) meta.content = 'light dark'; }
-                else { localStorage.setItem('theme', next); if (meta) meta.content = next; }
+                localStorage.setItem('theme', next);
+                if (meta) meta.content = next;
                 document.documentElement.classList.toggle('dark', next === 'dark');
                 sync();
             });

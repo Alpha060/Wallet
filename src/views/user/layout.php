@@ -22,15 +22,14 @@ $backUrl = $subPageBackTargets[$activePage] ?? null;
         (function () {
             try {
                 var stored = localStorage.getItem('theme');
-                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                var isDark = stored === 'dark' || (stored !== 'light' && prefersDark);
+                var isDark = stored === 'dark';
                 document.documentElement.classList.toggle('dark', isDark);
                 var meta = document.querySelector('meta[name="color-scheme"]');
-                if (meta) meta.content = stored === 'light' || stored === 'dark' ? stored : 'light dark';
+                if (meta) meta.content = isDark ? 'dark' : 'light';
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="/app.css?v=11">
+    <link rel="stylesheet" href="/app.css?v=12">
     <?php
     if (!function_exists('loadEnv')) {
         require_once dirname(dirname(__DIR__)) . '/db.php';
@@ -50,7 +49,7 @@ $backUrl = $subPageBackTargets[$activePage] ?? null;
     <?php if ($pusherKey !== ''): ?>
     <script src="https://js.pusher.com/8.4.0/pusher.min.js" defer></script>
     <?php endif; ?>
-    <script src="/app.js?v=7"></script>
+    <script src="/app.js?v=8"></script>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#0a0a0c">
     <link rel="apple-touch-icon" href="/images/aeropay-logo.png">
@@ -381,11 +380,10 @@ $backUrl = $subPageBackTargets[$activePage] ?? null;
 
         function applyThemeFromStorage() {
             const stored = localStorage.getItem('theme');
-            const prefersDark = systemDarkMedia ? systemDarkMedia.matches : false;
-            const isDark = stored === 'dark' || (stored !== 'light' && prefersDark);
+            const isDark = stored === 'dark';
             document.documentElement.classList.toggle('dark', isDark);
             if (colorSchemeMeta) {
-                colorSchemeMeta.content = stored === 'light' || stored === 'dark' ? stored : 'light dark';
+                colorSchemeMeta.content = isDark ? 'dark' : 'light';
             }
             updateTogglerIcons(isDark);
             window.dispatchEvent(new CustomEvent('aeropay-theme-change'));

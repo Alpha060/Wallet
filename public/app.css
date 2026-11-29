@@ -1149,37 +1149,28 @@ html {
 }
 
 .wallet-focus-banner {
-    position: relative;
-    z-index: 1;
-    margin-top: 16px;
-    padding: 14px 16px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px dashed rgba(245, 158, 11, 0.6);
+    padding: 18px 20px;
+    border-radius: 18px;
+    border: 1px dashed rgba(245, 158, 11, 0.55);
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    color: #f4f4f5;
-}
-
-.wallet-focus-banner p {
-    color: rgba(255, 255, 255, 0.7) !important;
+    gap: 10px;
 }
 
 .wallet-focus-steps {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     font-weight: 600;
 }
 
 .wallet-focus-step {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: var(--primary-glow);
+    border: 1px solid rgba(245, 158, 11, 0.3);
     padding: 4px 10px;
     border-radius: 9999px;
-    color: #fbbf24;
+    color: var(--primary);
 }
 
 .home-section-header {
