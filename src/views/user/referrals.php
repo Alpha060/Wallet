@@ -117,7 +117,10 @@ ob_start();
 
         const ok = await copyTextSafe(shareText);
         if (ok) {
-            Toast.show('<?= __('Invite message & link copied to clipboard!') ?>', 'success');
+            const msg = !window.isSecureContext
+                ? '<?= __('Invite copied! Open site over HTTPS for phone share menu.') ?>'
+                : '<?= __('Invite message & link copied to clipboard!') ?>';
+            Toast.show(msg, 'success');
         } else {
             window.prompt('<?= __('Copy your invite link:') ?>', inviteUrl);
         }

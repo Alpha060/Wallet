@@ -29,7 +29,7 @@ $backUrl = $subPageBackTargets[$activePage] ?? null;
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="/app.css?v=12">
+    <link rel="stylesheet" href="/app.css?v=13">
     <?php
     if (!function_exists('loadEnv')) {
         require_once dirname(dirname(__DIR__)) . '/db.php';

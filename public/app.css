@@ -1160,6 +1160,7 @@ html {
 .wallet-focus-steps {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 8px;
     font-size: 0.78rem;
     font-weight: 600;
