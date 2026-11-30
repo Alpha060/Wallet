@@ -1,7 +1,7 @@
 <?php
 // src/views/user/withdraw.php - Withdraw Funds Page
 require_once dirname(dirname(dirname(__DIR__))) . '/src/helpers.php';
-$user = requireAuth();
+$user = requireUser();
 
 $title = __("AeroPay - Withdraw Funds");
 $description = __("Cash out your balance to bank or UPI");

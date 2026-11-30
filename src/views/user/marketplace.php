@@ -1,7 +1,7 @@
 <?php
 // src/views/user/marketplace.php - Marketplace View Page
 require_once dirname(dirname(dirname(__DIR__))) . '/src/helpers.php';
-$user = requireAuth();
+$user = requireUser();
 
 $title = __("AeroPay - Marketplace");
 $description = __("Invest in high-yield assets to secure daily rewards");

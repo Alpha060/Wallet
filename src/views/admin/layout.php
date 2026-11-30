@@ -24,7 +24,7 @@ try {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="/app.css?v=13">
+    <link rel="stylesheet" href="/app.css?v=14">
     <script>
         window.AEROPAY_PUSHER = <?= json_encode([
             'key' => $pusherKey,
@@ -36,7 +36,7 @@ try {
     <?php if ($pusherKey !== ''): ?>
     <script src="https://js.pusher.com/8.4.0/pusher.min.js" defer></script>
     <?php endif; ?>
-    <script src="/app.js?v=8"></script>
+    <script src="/app.js?v=9"></script>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#0a0a0c">
     <link rel="apple-touch-icon" href="/images/aeropay-logo.png">

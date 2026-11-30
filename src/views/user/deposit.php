@@ -1,7 +1,7 @@
 <?php
 // src/views/user/deposit.php - Deposit Funds Page
 require_once dirname(dirname(dirname(__DIR__))) . '/src/helpers.php';
-$user = requireAuth();
+$user = requireUser();
 
 $title = __("AeroPay – Deposit Funds");
 $description = __("Add funds using UPI or direct Bank Transfer");

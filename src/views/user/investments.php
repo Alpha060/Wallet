@@ -1,7 +1,7 @@
 <?php
 // src/views/user/investments.php - My Investments (Assets) Page
 require_once dirname(dirname(dirname(__DIR__))) . '/src/helpers.php';
-$user = requireAuth();
+$user = requireUser();
 
 $title = __("AeroPay - My Investments");
 $description = __("Manage active yield contracts and watch daily ads to get your returns");

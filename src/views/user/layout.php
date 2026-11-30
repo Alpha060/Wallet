@@ -1,7 +1,7 @@
 <?php
 // src/views/user/layout.php - Shared shell layout for all regular user views
 initSession();
-$user = requireAuth();
+$user = requireUser();
 $activePage = $activePage ?? 'dashboard';
 $isAccountSection = in_array($activePage, ['profile', 'settings', 'history', 'deposit', 'withdraw'], true);
 $subPageBackTargets = [
@@ -29,7 +29,7 @@ $backUrl = $subPageBackTargets[$activePage] ?? null;
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="/app.css?v=13">
+    <link rel="stylesheet" href="/app.css?v=14">
     <?php
     if (!function_exists('loadEnv')) {
         require_once dirname(dirname(__DIR__)) . '/db.php';
@@ -49,7 +49,7 @@ $backUrl = $subPageBackTargets[$activePage] ?? null;
     <?php if ($pusherKey !== ''): ?>
     <script src="https://js.pusher.com/8.4.0/pusher.min.js" defer></script>
     <?php endif; ?>
-    <script src="/app.js?v=8"></script>
+    <script src="/app.js?v=9"></script>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#0a0a0c">
     <link rel="apple-touch-icon" href="/images/aeropay-logo.png">

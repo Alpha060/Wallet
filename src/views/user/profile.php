@@ -1,7 +1,7 @@
 <?php
 // src/views/user/profile.php - User Account Hub, Theme & Navigation Page
 require_once dirname(dirname(dirname(__DIR__))) . '/src/helpers.php';
-$user = requireAuth();
+$user = requireUser();
 
 $title = __("AeroPay - Account");
 $description = __("Manage your profile, preferences, wallet tools, and security");

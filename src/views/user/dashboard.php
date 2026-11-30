@@ -1,7 +1,7 @@
 <?php
 // src/views/user/dashboard.php - User Home / Overview Page
 require_once dirname(dirname(dirname(__DIR__))) . '/src/helpers.php';
-$user = requireAuth();
+$user = requireUser();
 
 $title = __("AeroPay - Overview");
 $description = __("Your AeroPay balance and transaction highlights");

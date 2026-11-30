@@ -1,7 +1,7 @@
 <?php
 // src/views/user/history.php - Transaction History Log Page
 require_once dirname(dirname(dirname(__DIR__))) . '/src/helpers.php';
-$user = requireAuth();
+$user = requireUser();
 
 $title = __("AeroPay - History");
 $description = __("Track deposits, withdrawals, yield earnings, and sales");

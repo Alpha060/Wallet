@@ -158,6 +158,19 @@ function requireAdmin() {
     return $user;
 }
 
+function requireUser() {
+    $user = requireAuth();
+    if (!empty($user['isAdmin'])) {
+        if (strpos($_SERVER['REQUEST_URI'], '/api/') !== false) {
+            jsonError('User access required', 403, 'FORBIDDEN');
+        } else {
+            header('Location: /admin');
+            exit;
+        }
+    }
+    return $user;
+}
+
 // Password hashing and comparison
 function hashPassword($password) {
     return password_hash($password, PASSWORD_BCRYPT, ['cost' => 10]);

@@ -1,7 +1,7 @@
 <?php
 // src/views/user/referrals.php - Referrals Page
 require_once dirname(dirname(dirname(__DIR__))) . '/src/helpers.php';
-$user = requireAuth();
+$user = requireUser();
 
 $title = __("AeroPay - Referral Program");
 $description = __("Invite your friends to earn 5% cash rewards on their deposits");

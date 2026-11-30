@@ -1,7 +1,7 @@
-const CACHE_NAME = 'aeropay-cache-v8';
+const CACHE_NAME = 'aeropay-cache-v9';
 const ASSETS = [
-    '/app.css?v=13',
-    '/app.js?v=8',
+    '/app.css?v=14',
+    '/app.js?v=9',
     '/images/aeropay-logo.png'
 ];
 

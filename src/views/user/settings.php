@@ -1,7 +1,7 @@
 <?php
 // src/views/user/settings.php - User Settings Page
 require_once dirname(dirname(dirname(__DIR__))) . '/src/helpers.php';
-$user = requireAuth();
+$user = requireUser();
 
 $title = __("AeroPay - Settings");
 $description = __("Configure Profile details, KYC data, and password");

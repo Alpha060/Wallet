@@ -681,23 +681,8 @@ function initInstallPrompt() {
         const isDark = document.documentElement.classList.contains('dark');
         const wrap = document.createElement('div');
         wrap.id = 'aeropay-install-popup';
-        wrap.style.cssText = [
-            'position: fixed',
-            'bottom: calc(env(safe-area-inset-bottom, 0px) + 76px)',
-            'left: 50%',
-            'transform: translate(-50%, 16px)',
-            'opacity: 0',
-            'width: min(92vw, 400px)',
-            `background: ${isDark ? 'rgba(20, 20, 25, 0.97)' : 'rgba(255, 255, 255, 0.98)'}`,
-            'color: var(--foreground, #111827)',
-            'border: 1px solid var(--border, rgba(0,0,0,0.1))',
-            'border-radius: 16px',
-            'padding: 14px',
-            'box-shadow: 0 14px 36px rgba(0, 0, 0, 0.2)',
-            'backdrop-filter: blur(12px)',
-            'z-index: 9998',
-            'transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease'
-        ].join(';');
+        wrap.className = 'aeropay-install-popup';
+        wrap.style.background = isDark ? 'rgba(20, 20, 25, 0.97)' : 'rgba(255, 255, 255, 0.98)';
 
         wrap.innerHTML = `
             <div style="display: flex; align-items: center; gap: 12px;">
@@ -722,14 +707,12 @@ function initInstallPrompt() {
 
         document.body.appendChild(wrap);
         requestAnimationFrame(() => {
-            wrap.style.transform = 'translate(-50%, 0)';
-            wrap.style.opacity = '1';
+            wrap.classList.add('is-visible');
         });
 
         const dismiss = () => {
             try { localStorage.setItem('aeropay_install_dismissed_at', String(Date.now())); } catch (e) {}
-            wrap.style.transform = 'translate(-50%, 16px)';
-            wrap.style.opacity = '0';
+            wrap.classList.remove('is-visible');
             setTimeout(() => wrap.remove(), 240);
         };
 
